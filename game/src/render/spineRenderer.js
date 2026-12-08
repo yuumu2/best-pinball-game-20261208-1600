@@ -1,54 +1,55 @@
-import { fmt } from '../config.js';
-import { MODS } from '../mods.js';
-import { total } from '../scoring.js';
-import { box, disc, gradient, label, line, screw } from './tableCache.js';
+import { palette, threats } from '../config.js';
+import { mods } from '../mods.js';
+import { format } from '../scoring.js';
+import { dot, frame, gear, gradient, line, rect, screw, text, walnut } from './tableCache.js';
 
-export function spine(c,s,cache) {
-  const x = 384;
-  c.drawImage(cache.crown,312,8,144,464);
-  screw(c,326,21,3);
-  screw(c,442,21,3);
-  label(c,'A T E L I E R   N °  0 8',x,35,8,'#ceb295','center');
-  label(c,'DIAL',x,65,30,'#f2dec0','center','Georgia');
-  label(c,'& WORKS',x,89,24,'#f2dec0','center','Georgia');
-  line(c,[[330,101],[373,101],[384,97],[395,101],[438,101]],'#c69560');
-  label(c,'S C O R E',x,118,8,'#cfb18a','center');
-  box(c,324,124,120,33,'#131619','#a98053',4);
-  label(c,fmt(total(s)),x,147,23,'#fff0d1','center','monospace');
-  disc(c,x,199,31,'#201c1e','#9b7150',2);
-  disc(c,x,199,26,null,'#c49e7250');
-  for (let i=0;i<12;i++) {
-    const t = i*Math.PI/6;
-    line(c,[[x+Math.cos(t)*23,199+Math.sin(t)*23],[x+Math.cos(t)*27,199+Math.sin(t)*27]],'#b9946b');
-  }
-  label(c,'×'+s.multiplier,x,206,25,'#fae0b2','center','Georgia');
-  if (s.wind>=90) label(c,'OVERDRIVE',x,235,7,'#ffc375','center');
-  label(c,'SHIFT PIPS',x,247,9,'#d8c2a8','center');
-  for (let i=0;i<3;i++) {
-    const px=x+(i-1)*22;
-    box(c,px-5,254,10,11,i<s.pips ? '#77e7eb' : '#211a1c','#89cace',2);
-  }
-  label(c,'MAINSPRING',331,287,8,'#e6ceb1');
-  label(c,Math.floor(s.wind)+'%',437,287,10,s.wind>75 ? '#ffc375' : '#efdebf','right','monospace');
-  box(c,330,295,108,12,'#211819','#a87b55',3);
-  if (s.wind) box(c,332,297,104*s.wind/100,8,gradient(c,332,297,438,306,['#a76e53','#df9c68','#ffc16a']),null,2);
-  for (let i=1;i<20;i++) line(c,[[332+i*5.2,298],[332+i*5.2,304]],'#311f205e');
-  const danger = s.lock>0;
-  box(c,323,317,122,47,'#1f1819',danger ? '#ff7377' : '#a27950',4);
-  label(c,danger ? 'MAINSPRING SNAP' : 'ACTIVE THREATS',x,329,8,danger ? '#ff7377' : '#c8a27b','center');
-  if (danger) label(c,'GLASS LOCKED  '+s.lock.toFixed(1)+'s',x,351,9,'#ff7377','center');
-  else if (s.staged === 2) {
-    label(c,'MAINSPRING SNAP AT 100%',x,342,7.5,'#ffc36f','center');
-    label(c,'→ GLASS LOCKED',x,355,8,'#ffc36f','center');
-  } else s.census.threats.forEach((v,i) => {
-    const threat = !s.staged && v.startsWith('DETENT') ? 'DETENT SHUTTER '+Math.ceil(s.detent)+'s' : v;
-    label(c,threat,x,342+i*12,8,'#ffc489','center');
+export function renderSpine(g, s, cached) {
+  cached(g, 'crown', 144, 464, 312, 8, layer => {
+    walnut(layer, 0, 0, 144, 464);
+    for (const x of [0, 3, 140, 143]) line(layer, [[x, 1], [x, 462]], x % 3 ? '#7c5435' : '#c09b63');
+    for (const y of [9, 455]) for (const x of [10, 134]) screw(layer, x, y);
   });
-  label(c,'BALL '+s.ball+' / '+s.limit+'   •   '+s.cogs+' COGS',x,387,10,'#f1d7b2','center');
-  const mods = [...s.mods].map(i => MODS[i].name);
-  label(c,mods[0] || s.reg.name.toUpperCase(),x,405,8,'#c5a481','center');
-  if (mods.length>1) label(c,mods.slice(1).map(v=>v.split(' ')[0]).join(' · '),x,416,8,'#c5a481','center');
-  line(c,[[327,421],[441,421]],'#946947');
-  label(c,'A / D   •   FLIPPERS',x,436,8,'#d5baa1','center');
-  label(c,'SPACE SHIFT   /   W NUDGE',x,451,8,'#d5baa1','center');
+  text(g, 'DIAL & WORKS', 384, 32, 16, '#ffebc3', 'center', true);
+  text(g, 'T H E   C R O W N', 384, 48, 8, '#dba968', 'center');
+  frame(g, 324, 60, 120, 38, '#191a24', '#b18b50');
+  rect(g, 328, 64, 112, 30, gradient(g, 0, 64, 0, 94, ['#24212b', '#12131c', '#332825']));
+  const digits = format(s.score);
+  const spacing = Math.min(14, 108 / digits.length);
+  for (const [i, digit] of [...digits].entries()) {
+    const x = 384 + (i - (digits.length - 1) / 2) * spacing;
+    if (digit !== ',') frame(g, x - spacing / 2 + 1, 66, spacing - 2, 26, '#1f1d23', '#3d3131');
+    text(g, digit, x, 86, Math.min(21, spacing * 1.6), '#fff0c9', 'center', true);
+  }
+  dot(g, 384, 148, 40, '#271d21', '#b68b58', 1.5);
+  gear(g, 384, 148, 35, 28, .13, '#a67a4d');
+  dot(g, 384, 148, 26, '#201b25', '#8d6848');
+  text(g, '×' + s.multiplier, 384, 157, 27, '#ffddb1', 'center', true);
+  text(g, s.tension >= 90 ? 'OVERDRIVE' : 'MULTIPLIER', 384, 197, 8, '#e9c78e', 'center');
+  for (let i = 0; i < 3; i++) {
+    dot(g, 360 + i * 24, 220, 8, '#211a25', '#bc925a');
+    dot(g, 360 + i * 24, 220, 4.4, i < s.pips ? palette.cyan : '#493a3e');
+  }
+  text(g, 'SHIFT PIPS', 384, 241, 8, '#dec394', 'center');
+  frame(g, 324, 253, 120, 64, '#261e22', '#a88151');
+  text(g, 'MAINSPRING TENSION', 384, 268, 8, '#eed4a6', 'center');
+  for (let i = 0; i < 22; i++) {
+    const x = 334 + i * 4.7;
+    line(g, [[x + 2, 278], [x, 290]], i / 22 * 100 < s.tension ? s.tension >= 75 ? palette.amber : '#d89e6d' : '#584346', 2.2);
+  }
+  text(g, Math.round(s.tension) + '%', 384, 307, 14, s.tension >= 75 ? palette.amber : '#e3c096', 'center', true);
+  frame(g, 324, 325, 120, 55, '#312326', '#a88151');
+  text(g, s.snap ? 'MAINSPRING SNAP' : s.scene === 2 ? 'MAINSPRING SNAP AT 100%' : 'THREAT FORECAST', 384, 338, 7.8, palette.amber, 'center');
+  text(g, s.snap ? 'GLASS LOCKED ' + s.snap.toFixed(1) + 's' : s.scene === 2 ? '→ GLASS LOCKED' : threats[s.threat], 384, 353, 8.3, s.snap ? palette.red : '#ffcf95', 'center');
+  const detent = s.threat === 1 && s.elapsed < 8 && !s.mods.includes(2);
+  text(g, s.scene === 1 ? 'DETENT SHUTTER 8s' : detent ? 'RELEASE IN ' + Math.ceil(8 - s.elapsed) + 's' :
+    s.regulator.name.toUpperCase(), 384, 368, 8, '#e2ad83', 'center');
+  text(g, 'BALL ' + s.number + ' / ' + s.limit + '  ·  ' + s.cogs + ' COG' + (s.cogs === 1 ? '' : 'S'), 384, 398, 9, '#efd4a5', 'center');
+  for (const [i, id] of s.mods.entries()) text(g, mods[id].name, 384, 414 + i * 12, 8, '#eab77c', 'center');
+  if (s.notice?.time > 0 && !s.scene) {
+    const color = palette[s.notice.kind] ?? palette.gold;
+    frame(g, 317, 405, 134, 36, '#241c25', color);
+    text(g, s.notice.title, 384, 419, 8.2, color, 'center');
+    text(g, s.notice.detail ?? '', 384, 433, 7.3, '#ffdeb1', 'center');
+  }
+  text(g, 'A D  FLIP  ·  W  NUDGE', 384, 454, 8, '#deb98e', 'center');
 }

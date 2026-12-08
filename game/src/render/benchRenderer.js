@@ -1,76 +1,76 @@
-import { FACE } from '../config.js';
-import { MODS, REGULATORS } from '../mods.js';
-import { box, disc, gradient, label, line, screw } from './tableCache.js';
+import { coils, posts, rampSplines, rails, threats, palette } from '../config.js';
+import { draft, mods, regulators } from '../mods.js';
+import { archLines, dot, frame, gradient, line, rect, screw, text, walnut } from './tableCache.js';
 
-export const GOLD = '#d6ac75', INK = '#f4e4cb', MUTED = '#bca58c';
-export function folio(c, title, kicker, caption) {
-  box(c,8,8,752,464,gradient(c,0,0,768,480,['#3a2923','#211b1e','#282024']),'#b08256',12);
-  box(c,15,15,738,450,null,'#715439',9);
-  for (const x of [24,744]) for (const y of [24,456]) screw(c,x,y,3);
-  label(c,kicker,36,40,9,GOLD);
-  label(c,title,35,79,36,INK,'left','Georgia');
-  label(c,caption,733,45,10,GOLD,'right');
-  line(c,[[35,92],[733,92]],'#8b6448');
-  line(c,[[35,95],[733,95]],'#523f35');
+export function board(g, cached) {
+  cached(g, 'board', 768, 480, 0, 0, layer => {
+    walnut(layer, 0, 0, 768, 480);
+    frame(layer, 8, 8, 752, 464, '#211b22', '#c49354');
+    frame(layer, 13, 13, 742, 454, gradient(layer, 0, 13, 752, 468, ['#31262c', '#231f28', '#191b25']), '#886345');
+    for (const x of [19, 749]) for (const y of [19, 461]) screw(layer, x, y, 3.5);
+  });
 }
-export function panel(c,x,y,w,h,title) {
-  box(c,x,y,w,h,'#1d191c','#654b3a',5);
-  label(c,title,x+13,y+19,9,GOLD);
-}
-export function miniature(c,x,y,face,pins=[]) {
-  box(c,x,y,56,73,face ? '#292d35' : '#dac5a1','#b38658',12);
-  box(c,x+5,y+5,46,60,null,face ? '#a18260' : '#a88455',9);
-  for (const [px,py] of [[16,24],[39,23],[27,38]]) disc(c,x+px,y+py,4,face ? '#a76851' : '#b37f3e');
-  line(c,[[x+12,y+55],[x+23,y+62]],face ? '#dfaf7c' : '#354966',2);
-  line(c,[[x+44,y+55],[x+33,y+62]],face ? '#dfaf7c' : '#354966',2);
-  for (const pin of pins.filter(p=>p.face===face)) {
-    const px=x+Math.max(7,Math.min(49,pin.x/304*56)), py=y+Math.min(66,pin.y/464*64);
-    disc(c,px,py,5,'#a33b49','#ffc095');
-    label(c,pin.ball,px,py+2.5,7,'#fff','center');
+export function schematic(g, face, x, y, scale, deaths = []) {
+  g.save();
+  g.translate(x, y);
+  g.scale(scale, scale);
+  const fill = face ? '#333b47' : '#e9dbc0';
+  const ink = face ? '#bc9674' : '#725e54';
+  frame(g, 0, 0, 304, 464, fill, '#c29c70');
+  for (const [ax, ay, bx, by] of rails[face]) line(g, [[ax, ay], [bx, by]], ink, 4);
+  for (const path of archLines) line(g, path, ink, 4);
+  for (const path of rampSplines[face]) line(g, path, ink, 4);
+  for (const [a, b, r] of coils[face]) dot(g, a, b, r, face ? '#784b44' : '#c49560', ink, 3);
+  if (posts[face]) dot(g, ...posts[face], '#844658', ink);
+  line(g, [[99, 397], [140, 413]], ink, 9);
+  line(g, [[199, 397], [158, 413]], ink, 9);
+  for (const death of deaths.filter(d => d.face === face)) {
+    const dx = Math.max(24, Math.min(280, death.x)), dy = Math.min(429, death.y);
+    dot(g, dx, dy, 23, '#65283b', palette.red, 4);
+    text(g, String(death.number), dx, dy + 9, 27, '#fff2de', 'center');
   }
+  g.restore();
 }
-export function bench(c,s) {
-  const forecast = s.forecast;
-  folio(c,"The Watchmaker's Bench",'D I A L  &  W O R K S   /   B E T W E E N   B A L L S','BALL '+(s.ball+1)+' / '+s.limit+'   ·   '+s.cogs+' BRASS COGS');
-  panel(c,35,109,196,139,'TABLE CENSUS');
-  FACE.forEach((face,i) => {
-    const x=55+i*91;
-    miniature(c,x,139,i);
-    label(c,face,x+28,230,9,INK,'center');
-  });
-  panel(c,240,109,231,139,'CONTRACT PROGRESS');
-  s.census.contracts.forEach((objective,i) => {
-    const y=150+i*29;
-    label(c,objective.label,254,y,11,INK);
-    label(c,objective.count+'/'+objective.goal,454,y,10,GOLD,'right','monospace');
-    box(c,254,y+6,201,3,'#3c2e2c',null,1);
-    if (objective.count) box(c,254,y+6,201*objective.count/objective.goal,3,'#bf986f',null,1);
-  });
-  panel(c,480,109,253,139,'NEXT BALL · THREAT FORECAST');
-  const notes = { 'OIL-SUMP OUTLANE': 'Wider Works outlanes', 'DETENT SHUTTER 8s': 'Dial shutter holds for 8 seconds', 'OVERWIND SNAP': 'Watch the Mainspring threshold' };
-  forecast.threats.forEach((threat,i) => {
-    label(c,threat,495,151+i*45,11,'#ffc36f');
-    label(c,notes[threat],495,167+i*45,10,MUTED);
-  });
-  label(c,'COUPLED MODS  /  CHOOSE ONE',36,270,9,GOLD);
-  s.cards.forEach((index,i) => {
-    const m=MODS[index], x=35+i*235;
-    box(c,x,281,228,77,'#2d2324',s.pick===index ? '#75c49c' : '#96704e',5);
-    label(c,(s.pick===index ? '✓' : i+1)+'  '+m.name,x+11,302,15,INK,'left','Georgia');
-    label(c,m.cost+' C',x+216,300,9,s.cogs < m.cost && s.pick!==index ? MUTED : GOLD,'right');
-    label(c,'+  '+m.gain,x+11,322,9,'#79d6aa');
-    label(c,'−  '+m.loss,x+11,341,9,'#f59698');
-  });
-  label(c,'REGULATOR LEVER',35,378,9,GOLD);
-  REGULATORS.forEach((r,i) => {
-    const x=35+i*235;
-    box(c,x,387,228,45,i===s.regIndex ? '#513629' : '#211c20',i===s.regIndex ? '#d5aa75' : '#6f5140',4);
-    label(c,r.name.toUpperCase(),x+10,404,10,INK);
-    label(c,r.detail,x+10,420,8.15,MUTED);
-    disc(c,x+214,400,3,i===s.regIndex ? '#efc891' : '#6c554a');
-  });
-  line(c,[[45,436],[723,436]],'#664732',1);
-  for (let i=0;i<3;i++) disc(c,149+i*235,436,i===s.regIndex ? 3.5 : 2,i===s.regIndex ? GOLD : '#795d46');
-  label(c,'1–3   INSTALL MOD     /     ← →   SET REGULATOR',36,452,9,MUTED);
-  label(c,'ENTER   /   PLUNGE NEXT BALL  ›',732,453,11,INK,'right');
+export function renderBench(g, s, cached) {
+  board(g, cached);
+  text(g, 'INTERVAL SERVICE  /  BALL ' + s.number + ' OF ' + s.limit, 32, 39, 9, '#d6ad79');
+  text(g, 'The Watchmaker’s Bench', 31, 76, 33, '#fae5c4', 'left', true);
+  text(g, s.cogs + ' BRASS COGS', 735, 62, 13, '#ffd591', 'right');
+  frame(g, 30, 94, 289, 244, '#2e252d', '#99714f');
+  text(g, 'Table Census & Threat Forecast', 43, 118, 15, '#f5deb7', 'left', true);
+  schematic(g, 0, 44, 132, .267);
+  schematic(g, 1, 132, 132, .267);
+  text(g, 'THE DIAL', 84, 269, 8, '#dbc09b', 'center');
+  text(g, 'THE WORKS', 172, 269, 8, '#dbc09b', 'center');
+  for (const [i, threat] of threats.entries()) {
+    if (i === s.threat) rect(g, 43, 279 + i * 16, 262, 14, '#523827');
+    text(g, (i === s.threat ? '▸  ' : '    ') + threat, 51, 290 + i * 16, 8.5, i === s.threat ? palette.amber : '#c6ab91');
+  }
+  for (const [i, goal] of (s.previousContract ?? s.contract).entries()) {
+    text(g, goal.label, 225, 148 + i * 37, 7.8, '#d6bba3');
+    text(g, goal.count + ' / ' + goal.goal, 225, 164 + i * 37, 12, '#f5ddb1', 'left', true);
+  }
+  text(g, 'Coupled Mod Draft', 335, 112, 16, '#f5deb7', 'left', true);
+  for (const [index, id] of draft(s).entries()) {
+    const m = mods[id], y = 126 + index * 71;
+    const installed = s.selected === id + 1;
+    frame(g, 335, y, 402, 64, installed ? '#2c3932' : '#332936', installed ? '#b7bb84' : '#84684e');
+    frame(g, 347, y + 12, 26, 27, '#261f29', '#8b6b50');
+    text(g, String(index + 1), 360, y + 31, 17, '#e4bc88', 'center', true);
+    text(g, m.name, 386, y + 20, 16, '#ffedcf', 'left', true);
+    text(g, installed ? 'INSTALLED' : m.cost + ' COGS', 720, y + 20, 9, installed || m.cost <= s.cogs ? '#e9bd80' : '#aa9281', 'right');
+    text(g, '+  ' + m.gain, 387, y + 39, 9.3, palette.green);
+    text(g, '−  ' + m.loss, 387, y + 53, 9.3, palette.red);
+  }
+  frame(g, 30, 350, 707, 103, '#29232c', '#99714f');
+  text(g, 'Regulator Lever', 45, 373, 16, '#f5deb7', 'left', true);
+  line(g, [[92, 403], [678, 403]], '#7e604c', 2);
+  for (const [i, r] of regulators.entries()) {
+    const x = 135 + i * 249;
+    dot(g, x, 403, i === s.regulatorIndex ? 8 : 5, i === s.regulatorIndex ? '#e9ba76' : '#5d4943', '#d5a873');
+    text(g, r.name.toUpperCase(), x, 393, 9, '#f2ca91', 'center');
+    text(g, r.math, x - (i === 2 ? 7 : 0), 424, 8.15, '#e0ccba', 'center');
+  }
+  text(g, '1–3 DRAFT  ·  ← → SET BEAT', 45, 443, 8, '#c5aa96');
+  text(g, 'ENTER  /  PLUNGE', 721, 443, 9, '#ffd694', 'right');
 }

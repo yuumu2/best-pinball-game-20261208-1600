@@ -1,40 +1,38 @@
-export const BUCKETS = ['Dial Contracts', 'Works Surge', 'Vault Breaches', 'Clutch Saves', 'End-of-Ball Bonus'];
-const HOUSE = [
-  { name: 'Maison du Temps', score: 1150000 },
-  { name: 'The Escapist', score: 580000 },
-  { name: 'Bench No. 08', score: 220000 },
+export const buckets = ['Dial Contracts', 'Works Surge', 'Vault Breaches', 'Clutch Saves', 'End-of-Ball Bonus'];
+export const format = value => Math.round(value).toLocaleString('en-US');
+const house = [
+  { name: 'Breguet', score: 1150000 }, { name: 'Harrison', score: 580000 },
+  { name: 'Mudge', score: 220000 },
 ];
-export function total(s) { return s.buckets.reduce((sum, entry) => sum + entry, 0); }
 export function medal(score) {
   if (score >= 2000000) return 'Grand Complication';
   if (score >= 900000) return 'Master';
-  return score >= 350000 ? 'Journeyman' : 'Apprentice';
+  if (score >= 350000) return 'Journeyman';
+  return 'Apprentice';
 }
-export function award(s, bucket, base, note) {
-  const amount = Math.round(base * s.reg.score);
-  s.buckets[bucket] += amount;
-  s.lines[bucket].push({ amount, note });
-  if (!s.extra && total(s) >= 500000) {
-    s.extra = true;
-    s.limit++;
-    s.toast('EXTRA BALL · 500,000', 'gold', 3);
+export function award(state, bucket, base, multiplier = 1) {
+  const points = Math.round(base * multiplier * state.regulator.score);
+  state.buckets[bucket] += points;
+  state.score += points;
+  if (!state.extra && state.score >= 500000) {
+    state.extra = true;
+    state.limit++;
+    state.notice = { title: 'EXTRA BALL', time: 3 };
   }
-  return amount;
+  return points;
 }
-export function ledger(score, persist = false, houseOnly = false) {
-  let saved = [];
-  if (!houseOnly) {
-    try { saved = JSON.parse(localStorage.getItem('dial-works-ledger') || '[]'); } catch {}
-  }
-  if (!Array.isArray(saved)) saved = [];
-  saved = saved.filter(mark => mark && Number.isFinite(mark.score) && typeof mark.name === 'string');
-  const run = { name: 'YOUR RUN', score, current: true };
-  const ranks = [...HOUSE, ...saved, run].sort((a, b) => b.score - a.score).slice(0, 5);
-  if (persist) {
-    try {
-      localStorage.setItem('dial-works-ledger', JSON.stringify([...saved, { name: 'Workshop run', score }]
-        .sort((a, b) => b.score - a.score).slice(0, 5)));
-    } catch {}
-  }
-  return ranks;
+export function readLedger(storage) {
+  try {
+    const rows = JSON.parse(storage?.getItem('dial-works-ledger') ?? 'null');
+    if (Array.isArray(rows)) return rows.filter(row => row && Number.isFinite(row.score) && typeof row.name === 'string')
+      .sort((a, b) => b.score - a.score).slice(0, 5);
+  } catch {}
+  return house;
+}
+export function finishLedger(state) {
+  const run = { name: 'Your service', score: state.score, current: true };
+  state.ledger = [...readLedger(state.storage), run].sort((a, b) => b.score - a.score).slice(0, 5);
+  try {
+    state.storage?.setItem('dial-works-ledger', JSON.stringify(state.ledger.map(({ name, score }) => ({ name, score }))));
+  } catch {}
 }

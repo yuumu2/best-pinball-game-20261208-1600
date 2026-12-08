@@ -1,168 +1,179 @@
-import { BUMPERS, FACE, POCKET, POST, RAILS, RAMPS, SLINGS, SPINNER } from '../config.js';
+import { arch, coils, numerals, posts, rampSplines, slings, targets, vault, wheel } from '../config.js';
+import { bank } from '../physics.js';
 
-export const METAL = ['#36231b', '#a57248', '#f8d89a', '#bc8654', '#563323'];
-export function label(c, value, x, y, size = 10, colour = '#eddbc0', align = 'left', font = 'sans-serif') {
-  c.font = size + 'px ' + font;
-  c.textAlign = align;
-  c.fillStyle = colour;
-  c.fillText(value, x, y);
+export function text(g, str, x, y, size = 12, color = '#ead9b3', align = 'left', serif = false) {
+  g.fillStyle = color;
+  g.textAlign = align;
+  g.font = (serif ? '500 ' : '700 ') + size + 'px ' + (serif ? 'Georgia, serif' : 'Arial, sans-serif');
+  g.fillText(str, x, y);
 }
-export function box(c, x, y, w, h, fill, stroke, r = 4) {
-  c.beginPath();
-  c.roundRect(x, y, w, h, r);
-  if (fill) { c.fillStyle = fill; c.fill(); }
-  if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); }
+export function rect(g, x, y, w, h, fill) {
+  g.fillStyle = fill;
+  g.fillRect(x, y, w, h);
 }
-export function disc(c, x, y, r, fill, stroke, width = 1) {
-  c.beginPath();
-  c.arc(x, y, r, 0, Math.PI * 2);
-  if (fill) { c.fillStyle = fill; c.fill(); }
-  if (stroke) { c.strokeStyle = stroke; c.lineWidth = width; c.stroke(); }
+export function line(g, points, color, width = 1) {
+  g.beginPath();
+  g.moveTo(...points[0]);
+  for (const p of points.slice(1)) g.lineTo(...p);
+  g.strokeStyle = color;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.lineWidth = width;
+  g.stroke();
 }
-export function gradient(c, x, y, a, b, colours) {
-  const g = c.createLinearGradient(x, y, a, b);
-  colours.forEach((colour, i) => g.addColorStop(i / (colours.length - 1), colour));
-  return g;
+export function dot(g, x, y, r, fill, edge, width = 1) {
+  g.beginPath();
+  g.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (edge) { g.strokeStyle = edge; g.lineWidth = width; g.stroke(); }
 }
-export function line(c, points, colour, width = 1) {
-  c.beginPath();
-  points.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
-  c.strokeStyle = colour;
-  c.lineWidth = width;
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  c.stroke();
+export function gradient(g, x, y, a, b, colors) {
+  const grad = g.createLinearGradient(x, y, a, b);
+  colors.forEach((color, i) => grad.addColorStop(i / Math.max(1, colors.length - 1), color));
+  return grad;
 }
-export function screw(c, x, y, r = 4) {
-  disc(c, x, y + 1, r + 1, '#211913');
-  disc(c, x, y, r, gradient(c, x-r, y-r, x+r, y+r, METAL));
-  line(c, [[x-r*.56,y+r*.44],[x+r*.56,y-r*.44]], '#4d331f', 1.1);
+export function screw(g, x, y, r = 3) {
+  dot(g, x, y, r, '#b79456', '#4a3325');
+  line(g, [[x - r / 2, y + r / 2], [x + r / 2, y - r / 2]], '#4d3728');
 }
-function guilloche(c, x, y, radius, colour, lobes) {
-  for (let ring = 0; ring < 23; ring++) {
+export function frame(g, x, y, w, h, fill, edge = '#957347') {
+  rect(g, x, y, w, h, edge);
+  rect(g, x + 1, y + 1, w - 2, h - 2, fill);
+}
+export function walnut(g, x, y, w, h) {
+  rect(g, x, y, w, h, gradient(g, x, y, x + w, y, ['#271714', '#503024', '#271814', '#3e241d']));
+  for (let i = 0; i < w / 1.8; i++) {
+    const pts = Array.from({ length: 29 }, (_, j) => [
+      Math.max(x, Math.min(x + w, x + i * 1.8 + Math.sin(j * .32 + i * .09) * 2 + Math.sin(j * .73 + i) * .7)),
+      y + j * h / 28,
+    ]);
+    line(g, pts, i % 3 ? '#9c68412c' : '#140f0e76', i % 4 ? .55 : 1.2);
+  }
+}
+function rose(g, x, y, size, color, teeth, rings) {
+  for (let ring = 0; ring < rings; ring++) {
     const points = [];
-    for (let i = 0; i <= 480; i++) {
-      const a = i * Math.PI / 240;
-      const r = radius - ring * 3.45 + (8 + ring * .28) * Math.cos(a * lobes + ring * .19);
+    for (let i = 0; i <= 240; i++) {
+      const a = i / 240 * Math.PI * 2;
+      const r = size + ring * 2.5 + 11 * Math.cos(teeth * a + ring * .19) + 3 * Math.cos(teeth * 2 * a);
       points.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
     }
-    line(c, points, colour, ring % 4 === 0 ? .65 : .36);
+    line(g, points, color, .55);
   }
 }
-export function walnut(c, x, y, w, h) {
-  c.save();
-  box(c, x, y, w, h, gradient(c, x, y, x+w, y, ['#211511','#483025','#33221b','#533628','#211511']), '#8b6242', 8);
-  c.clip();
-  for (let i = 0; i < w * 2; i++) {
-    const points = [];
-    for (let j = 0; j <= h; j += 6) {
-      const bend = Math.sin(j * .016 + i * .06) * 4 + Math.sin(j * .045 + i * .02) * 1.6;
-      points.push([x + i / 2 + bend, y + j]);
-    }
-    line(c, points, i % 3 ? '#633d291f' : '#0e090849', .55);
+export function gear(g, x, y, radius, count, rotation, color) {
+  const pts = [];
+  for (let i = 0; i <= count * 4; i++) {
+    const a = i / (count * 4) * Math.PI * 2 + rotation;
+    const r = radius - (i % 4 === 0 || i % 4 === 3 ? 3 : 0);
+    pts.push([x + r * Math.cos(a), y + r * Math.sin(a)]);
   }
-  c.restore();
+  line(g, pts, color, 2.3);
+  dot(g, x, y, radius - 6, null, color, .7);
+  for (let i = 0; i < 5; i++) {
+    const a = i / 5 * Math.PI * 2 + rotation;
+    line(g, [[x, y], [x + Math.cos(a) * (radius - 6), y + Math.sin(a) * (radius - 6)]], color, 2);
+  }
+  dot(g, x, y, 4, '#9d4455', color);
 }
-function wire(c, points, dark) {
-  line(c, points.map(([x,y]) => [x+3,y+7]), '#100d1640', 17);
-  line(c, points, dark ? '#854e35' : '#776144', 15);
-  line(c, points, dark ? '#e2a574' : '#fff3ce', 12);
-  line(c, points, dark ? '#29242b' : '#a0a9a3', 8);
-  line(c, points.map(([x,y]) => [x-2,y]), dark ? '#a66548' : '#edf3dc', 2);
+export const archLines = arch.map(([x, y, r, start, end]) => Array.from({ length: 22 }, (_, i) => {
+  const a = start + (end - start) * i / 21;
+  return [x + r * Math.cos(a), y + r * Math.sin(a)];
+}));
+function mechanism(g, x, y, r, dark) {
+  dot(g, x + 2, y + 4, r + 3, '#0e18236e');
+  const metal = dark ? ['#652e22', '#f0aa64', '#824634', '#2c2023'] : ['#7e5326', '#fff0b7', '#b48445', '#5b3a25'];
+  dot(g, x, y, r + 1, gradient(g, x - r, y - r, x + r, y + r, metal), dark ? '#df9a64' : '#7e5a33');
+  for (let i = 2; i < r - 6; i += 2) dot(g, x, y, r - i, null, i % 4 ? '#422a227d' : '#fbe2aa7a', .65);
+  dot(g, x, y, r * .47, dark ? '#592332' : '#233956', '#f5ca8c', 1.3);
+  dot(g, x, y, r * .31, gradient(g, x - 5, y - 6, x + 7, y + 8, dark ? ['#fab3ae', '#ab4050', '#381524'] : ['#afe0ed', '#375f8b', '#1e2a45']));
+  dot(g, x - 2, y - 3, 2, '#fff4d0');
 }
-function bezel(c, dark) {
-  const trim = gradient(c, 0, 0, 304, 470, METAL);
-  box(c, 0, 0, 304, 464, '#171416', trim, 15);
-  box(c, 4, 4, 296, 456, trim, '#160f0c', 13);
-  for (let i=8; i<296; i+=2) line(c, [[i,7],[i+1,457]], '#f7e1aa21', .5);
-  box(c, 8, 8, 288, 448, dark
-    ? gradient(c, 10, 30, 281, 443, ['#202631','#414853','#171c24','#20242d'])
-    : gradient(c, 10, 30, 281, 443, ['#f4ecd8','#fff9e9','#e6d6b5','#f0deb9']), '#2c221b', 10);
-  box(c, 12, 12, 280, 440, null, dark ? '#78624f' : '#ac8958', 8);
-  for (const y of [16, 447]) for (const x of [16, 288]) screw(c,x,y,4);
-}
-function movement(c, dark) {
-  const ink = dark ? '#ad9571' : '#41556b';
-  guilloche(c, 152, 230, 133, dark ? '#9c88774d' : '#a381474c', dark ? 9 : 12);
-  disc(c, 152, 226, 124, null, dark ? '#a4835a51' : '#a48c5a77');
-  disc(c, 152, 226, 119, null, dark ? '#b9936254' : '#a48c5a50');
+export function drawTable(g, face, state) {
+  const dark = !!face;
+  const base = dark ? ['#38444e', '#222934', '#141921'] : ['#fffae9', '#f4ecd8', '#d3bb96'];
+  const ink = dark ? '#cdad88' : '#33465d';
+  frame(g, 0, 0, 304, 464, '#1a1618', '#805b3b');
+  frame(g, 4, 4, 296, 456, gradient(g, 20, 30, 290, 460, base), '#c49b65');
+  // Fine parallel cuts follow the direction of the bezel polish.
+  for (let i = 0; i < 220; i++) {
+    const x = 10 + i * 1.29;
+    line(g, [[x, 32], [x + .6, 34]], i % 3 ? '#e9be765e' : '#48332242', .5);
+    line(g, [[x, 455], [x + .6, 457]], i % 3 ? '#e9be765e' : '#48332242', .5);
+  }
+  g.strokeStyle = dark ? '#8f7661' : '#7b684a';
+  g.lineWidth = .7;
+  g.strokeRect(8, 8, 288, 448);
+  rose(g, 151, 214, 64, dark ? '#bfa59624' : '#6f664e34', dark ? 11 : 17, 17);
+  rose(g, 151, 214, 103, dark ? '#d6c6ad20' : '#b3864d50', 12, 7);
+  if (dark) {
+    gear(g, 73, 184, 47, 23, .17, '#9a684c8c');
+    gear(g, 205, 142, 40, 19, .44, '#9a684c83');
+    gear(g, 178, 283, 47, 25, .27, '#b68a5d80');
+  }
   for (let i = 0; i < 60; i++) {
-    const a = i * Math.PI / 30, k = i % 5 ? 116 : 112;
-    line(c, [[152 + Math.sin(a)*k,226 + Math.cos(a)*k],[152 + Math.sin(a)*120,226 + Math.cos(a)*120]], ink, i%5 ? .5 : 1.1);
+    const a = i * Math.PI / 30;
+    const r = i % 5 ? 127 : 122;
+    line(g, [[152 + Math.cos(a) * r, 219 + Math.sin(a) * r * 1.28],
+      [152 + Math.cos(a) * 130, 219 + Math.sin(a) * 166.4]], ink + '80', i % 5 ? .65 : 1.5);
   }
+  for (const [x, y] of [[12, 12], [292, 12], [12, 451], [292, 451]]) screw(g, x, y);
+  text(g, dark ? 'THE WORKS' : 'THE DIAL', 152, 26, 21, ink, 'center', true);
+  for (const [ax, ay, bx, by, r] of bank(state, face)) {
+    line(g, [[ax + 2, ay + 3], [bx + 2, by + 3]], '#16162274', r * 2 + 3);
+    line(g, [[ax, ay], [bx, by]], dark ? '#937253' : '#8e6c44', r * 2);
+    line(g, [[ax - 1, ay - 1], [bx - 1, by - 1]], dark ? '#d9a377' : '#fff0b4', 1.25);
+  }
+  for (const path of archLines) {
+    line(g, path.map(([x, y]) => [x + 2, y + 3]), '#16162274', 9);
+    line(g, path, dark ? '#937253' : '#8e6c44', 6);
+    line(g, path.map(([x, y]) => [x - 1, y - 1]), dark ? '#d9a377' : '#fff0b4', 1.25);
+  }
+  for (const path of rampSplines[face]) {
+    line(g, path.map(([x, y]) => [x + 5, y + 6]), '#100e184e', 18);
+    line(g, path, dark ? '#643b32' : '#536a80', 15);
+    line(g, path, dark ? '#da9b67' : '#dce7e4', 11);
+    line(g, path, dark ? '#816057' : '#93adb7', 7);
+    line(g, path, dark ? '#f7c38e' : '#f8fff0', 1);
+  }
+  for (const [x, y, r] of coils[face]) mechanism(g, x, y, r, dark);
+  for (const [i, [x, y, bx, by]] of slings.entries()) {
+    line(g, [[x, y], [bx, by], [x + (i ? -4 : 4), by - 7], [x, y]], dark ? '#c58b65' : '#6b7d93', 3);
+    screw(g, x, y, 2.4);
+  }
+  if (posts[face]) mechanism(g, ...posts[face], true);
   if (dark) {
-    for (const [x,y,r] of [[102,222,41],[202,221,54],[144,303,51],[92,104,26]]) {
-      disc(c,x,y,r,'#21253081','#bca07e66');
-      disc(c,x,y,r-8,null,'#ad844d55');
-      for (let i=0;i<30;i++) {
-        const a = i * Math.PI / 15;
-        line(c, [[x+Math.cos(a)*(r-5),y+Math.sin(a)*(r-5)],[x+Math.cos(a)*r,y+Math.sin(a)*r]], '#ac8b634f', 2);
-      }
-      disc(c,x,y,7,'#75304b','#c4a272');
-      screw(c,x,y,2.5);
-    }
+    dot(g, ...wheel, '#352d32', '#d39569', 2);
+    text(g, 'ESCAPEMENT', wheel[0], wheel[1] + 29, 8, ink, 'center');
+  } else {
+    for (const [i, [x, y]] of targets.entries()) text(g, numerals[i], x, y - 10, 11, ink, 'center', true);
   }
-  label(c, dark ? 'S W I S S   L E V E R' : 'P O R C E L A I N   C A L I B R E',152,54,8,ink,'center');
-  label(c, FACE[Number(dark)], 152, 40, 30, dark ? '#eee1cc' : '#203653','center','Georgia');
-  for (const x of [39, 265]) {
-    line(c,[[x-13,36],[x-5,36],[x,31],[x+5,36],[x+13,36]],ink,.75);
-    line(c,[[x-9,40],[x+9,40]],ink,.55);
-  }
+  dot(g, ...vault, 21, dark ? '#222d2f' : '#544736', '#b88a5c', 2);
+  dot(g, ...vault, 15, null, '#e2b879');
+  text(g, dark ? 'BYPASS POCKET' : 'MOONPHASE VAULT', vault[0] + 16, vault[1] + 30, 8, ink, 'center');
+  text(g, dark ? 'MAINSPRING SPIRAL' : 'CHIME WIREFORM', 113, 317, 8.2, ink, 'center');
+  text(g, dark ? 'OIL SUMP' : 'OUTLANE', 22, 393, 7, ink, 'center');
+  text(g, dark ? 'BALANCE-STAFF SAVE POST' : 'CENTRE ESCAPE DRAIN', 150, 441, 8, dark ? '#ecd4a8' : '#62495a', 'center');
+  text(g, 'PLUNGER', 279, 447, 7, ink, 'center');
 }
-function hardware(c, face) {
-  const dark = face === 1;
-  for (const rail of RAILS) {
-    const [a,b,x,y] = rail;
-    line(c, [[a+2,b+3],[x+2,y+3]],'#17100f50',6);
-    line(c, [[a,b],[x,y]],dark ? '#8e7357' : '#a78a53',4);
-    line(c, [[a,b-1],[x,y-1]],dark ? '#d0b397' : '#fff1bd',1);
-  }
-  for (const ramp of RAMPS.filter(r => r.face === face)) wire(c,ramp.points,dark);
-  for (const [x,y,r] of BUMPERS[face]) {
-    disc(c,x+2,y+5,r+3,'#110b125c');
-    disc(c,x,y,r+1,gradient(c,x-r,y-r,x+r,y+r,dark ? ['#673321','#f1ae78','#9c573d','#492629'] : METAL),'#432e22',1.5);
-    for (let a=0;a<18;a++) {
-      const t = a * Math.PI / 9;
-      line(c,[[x+Math.cos(t)*(r-5),y+Math.sin(t)*(r-5)],[x+Math.cos(t)*r,y+Math.sin(t)*r]],dark ? '#45282a' : '#936339',1);
+export function makeCache(factory) {
+  const layers = new Map();
+  return function cached(g, id, w, h, x, y, paint) {
+    if (!factory) {
+      g.save();
+      g.translate(x, y);
+      paint(g);
+      g.restore();
+      return;
     }
-    disc(c,x,y,r-7,dark ? '#492827' : '#604725','#ffe5ad',.8);
-    disc(c,x,y,r-11,gradient(c,x-r/2,y-r/2,x+r/2,y+r/2,dark ? ['#ffc091','#a75943','#512229'] : ['#fff1c1','#d6a44d','#755026']));
-    disc(c,x,y,3,dark ? '#aa4661' : '#263a55','#e9bb7f');
-  }
-  for (const [x,y] of SLINGS) {
-    line(c,[[x-18,y-12],[x-8,y+20],[x+15,y+15],[x-18,y-12]],dark ? '#b98a67' : '#96743b',2);
-    screw(c,x,y,7);
-  }
-  if (dark) {
-    for (const [x,y,r] of [POST, POCKET, SPINNER]) {
-      disc(c,x,y,r+3,'#161c20','#a48763');
-      disc(c,x,y,r-1,gradient(c,x-r,y-r,x+r,y+r,METAL),'#302c29');
+    if (!layers.has(id)) {
+      const canvas = factory(w * 2, h * 2);
+      const context = canvas.getContext('2d');
+      context.scale(2, 2);
+      paint(context);
+      if (layers.size >= 24) layers.delete(layers.keys().next().value);
+      layers.set(id, canvas);
     }
-    label(c,'OIL SUMP',29,390,7,'#f28f89','center');
-    label(c,'OIL SUMP',260,397,7,'#f28f89','center');
-  }
-}
-export function bakeTables() {
-  const faces = [0, 1].map(face => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 608;
-    canvas.height = 928;
-    const c = canvas.getContext('2d');
-    c.scale(2,2);
-    bezel(c,Boolean(face));
-    movement(c,Boolean(face));
-    hardware(c,face);
-    return canvas;
-  });
-  const crown = document.createElement('canvas');
-  crown.width = 288;
-  crown.height = 928;
-  const c = crown.getContext('2d');
-  c.scale(2,2);
-  walnut(c,3,0,138,464);
-  box(c,8,5,128,454,null,'#b0845688',8);
-  guilloche(c,72,90,62,'#d39e6444',7);
-  disc(c,72,89,52,null,'#c998635c');
-  disc(c,72,89,55,null,'#c9986338');
-  return { faces, crown };
+    g.drawImage(layers.get(id), x, y, w, h);
+  };
 }

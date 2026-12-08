@@ -1,129 +1,116 @@
-import { STEP } from './config.js';
-import { Game } from './simulation.js';
-import { ledger, total } from './scoring.js';
+import { makeSound } from './audio.js';
+import { TICK } from './config.js';
 import { bindInput } from './input.js';
-import { sound } from './audio.js';
-import { bakeTables } from './render/tableCache.js';
-import { playfields } from './render/playfieldRenderer.js';
-import { spine } from './render/spineRenderer.js';
-import { bench } from './render/benchRenderer.js';
-import { debrief } from './render/debriefRenderer.js';
+import { commission, regulators } from './mods.js';
+import { chooseFork, createGame, install, nudge, plunge, regulate, shift, tick } from './simulation.js';
+import { renderBench } from './render/benchRenderer.js';
+import { renderDebrief } from './render/debriefRenderer.js';
+import { renderPlayfield } from './render/playfieldRenderer.js';
+import { renderSpine } from './render/spineRenderer.js';
+import { makeCache, rect } from './render/tableCache.js';
 
-const params = new URLSearchParams(location.search);
-const scene = Number(params.get('scene'));
-const seed = Number(params.get('seed')) || 8;
-let run = 0;
-const canvas = document.querySelector('canvas');
-const c = canvas.getContext('2d', { alpha: false });
-const cache = bakeTables();
-const audio = sound();
-let game;
-function reset(staged = 0) {
-  game = new Game(seed + (staged ? 0 : run));
-  game.tone = audio.tone;
-  game.staged = staged;
-  const ball = (face,x,y,more={}) => ({face,x,y,z:0,vx:0,vy:0,...more});
-  if (staged === 1) {
-    game.balls = [ball(1,218,294)];
-    game.wind = 78;
-    game.pips = 2;
-    game.cogs = 2;
-    game.ball = 2;
-    game.buckets = [121400,46500,300000,15000,0];
-    game.census.threats = ['OIL-SUMP OUTLANE','DETENT SHUTTER 8s'];
+const onTable = (face, x, y, vx = 0, vy = 0) => ({ face, x, y, vx, vy, z: 0, lane: false });
+export function sceneState(id) {
+  const s = createGame();
+  s.scene = id;
+  if (id === 1) {
+    Object.assign(s, { mode: 'play', score: 482900, tension: 78, multiplier: 6, pips: 3, cogs: 2, number: 2 });
+    s.balls = [onTable(1, 195, 115)];
+    s.tether = { from: 1, to: 0, x: 195, y: 115, time: 1 };
+    s.effects = [{ face: 0, x: 149, y: 413, title: 'CLUTCH SAVE +15,000', kind: 'cyan', time: 1.4 }];
+  } else if (id === 2) {
+    Object.assign(s, { mode: 'play', score: 691400, tension: 91, multiplier: 10, pips: 2, cogs: 1, limit: 4, number: 3, mods: [0], multiball: true });
+    const ball = { ...onTable(0, 125, 66), z: 1, ramp: { i: 0, t: .53, branch: 0 } };
+    s.balls = [ball, onTable(1, 252, 227, 430, -245)];
+    s.fork = { ball };
+    s.effects = [{ face: 1, x: 220, y: 220, title: '+28,000 COIL SURGE', kind: 'gold', time: 1.4 }];
+  } else if (id === 3) {
+    Object.assign(s, { mode: 'bench', number: 2, threat: 1, cogs: 5, regulatorIndex: 2, regulator: regulators[2] });
+    s.previousContract = commission(0, 1);
+    s.previousContract.forEach((row, i) => { row.count = Math.max(0, row.goal - i); });
+  } else if (id === 4) {
+    Object.assign(s, {
+      mode: 'debrief', number: 4, limit: 4, score: 987400, buckets: [202700, 69700, 540000, 135000, 40000],
+      deaths: [
+        { face: 0, x: 149, y: 442, number: 1, cause: 'Centre drain' },
+        { face: 1, x: 29, y: 431, number: 2, cause: 'Oil-Sump outlane' },
+        { face: 0, x: 242, y: 432, number: 3, cause: 'Escapement Tilt' },
+        { face: 1, x: 221, y: 428, number: 4, cause: 'Oil-Sump outlane' },
+      ],
+      history: [
+        { number: 1, shifts: 2, ramps: 1, targets: 2, peak: 2, bonus: 22000 },
+        { number: 2, shifts: 1, ramps: 0, targets: 2, peak: 3, bonus: 16500 },
+        { number: 3, shifts: 3, ramps: 1, targets: 1, peak: 6, tilted: true, bonus: 0 },
+        { number: 4, shifts: 1, ramps: 0, targets: 0, peak: 1, bonus: 1500 },
+      ],
+      ledger: [...s.ledger, { name: 'Your service', score: 987400, current: true }, { name: 'Graham', score: 185000 }].sort((a, b) => b.score - a.score),
+    });
   }
-  if (staged === 2) {
-    game.balls = [ball(0,200,246,{ fork:true,z:1 }),ball(1,206,133,{ vy:-560 })];
-    game.spark = { x:207,y:162,face:1,until:1 };
-    game.wind = 91;
-    game.mods.add(0);
-    game.buckets = [145000,220000,0,0,0];
-    game.pips = 3;
-  }
-  if (staged === 3) {
-    game.mode = 'bench';
-    game.cogs = 5;
-    game.census.contracts[0].count = game.census.contracts[0].goal;
-    game.census.contracts[1].count = 1;
-  }
-  if (staged === 4) {
-    game.mode = 'debrief';
-    game.buckets = [195400,224000,600000,90000,156000];
-    const arithmetic = [[35000,108000,52400],[150000,74000],[450000,150000],[90000],[36000,54000,66000]];
-    game.lines = arithmetic.map(items => items.map((amount,i) => ({ amount, note:String(i) })));
-    game.deaths = [
-      { ball:1,face:0,x:150,y:455,cause:'Centre escape',bonus:36000,formula:'(2×1,500 + 1×4,000 + 1×2,000) × 4' },
-      { ball:2,face:1,x:49,y:455,cause:'Oil-sump outlane',bonus:54000,formula:'(2×1,500 + 1×4,000 + 1×2,000) × 6' },
-      { ball:3,face:1,x:246,y:430,cause:'Missed return',bonus:66000,formula:'(2×1,500 + 1×4,000 + 2×2,000) × 6' },
-    ];
-    game.shifts = 6;
-    game.attempts = 8;
-    game.saves = 1;
-    game.breaches = 2;
-    game.ranks = ledger(total(game),false,true);
-  }
+  return s;
 }
-reset(scene >= 1 && scene <= 4 ? scene : 0);
-function command(kind,x,y) {
-  if (kind==='enter') {
-    if (game.mode==='debrief') { run++; reset(); }
-    else { game.staged=0; game.plunge(); }
-    return true;
-  }
-  if (game.mode==='bench') {
-    if (kind==='left' || kind==='right') game.regulate((game.regIndex+(kind==='left' ? 2 : 1))%3);
-    if (kind.startsWith('mod')) game.install(game.cards[Number(kind.at(-1))]);
-    if (kind==='point') {
-      if (x>=35 && x<=733 && y>=281 && y<=358) game.install(game.cards[Math.floor((x-35)/235)]);
-      if (x>=35 && x<=733 && y>=387 && y<=432) game.regulate(Math.floor((x-35)/235));
-      if (x>510 && y>435) command('enter');
-    }
-    return true;
-  }
-  if (game.mode==='debrief') {
-    if (kind==='point' && y>435) command('enter');
-    return true;
-  }
-  if (game.fork && (kind==='left' || kind==='right')) {
-    game.staged=0;
-    return game.choose(kind==='left');
-  }
-  if (kind==='point') {
-    if (game.focus?.ready && x<312) return command('enter');
-    if (game.fork && x<312 && y>250 && y<300) { game.staged=0; return game.choose(y<275); }
-    if (x>312 && x<456 && y>228 && y<277) return command('shift');
-  }
-  if (kind==='shift') { game.staged=0; return game.shift(); }
-  if (kind==='nudge') game.nudge();
-  return false;
-}
-const keys = bindInput(canvas,command,audio.unlock);
-function paint() {
-  c.fillStyle='#110e13';
-  c.fillRect(0,0,768,480);
-  if (game.mode==='bench') bench(c,game);
-  else if (game.mode==='debrief') debrief(c,game);
+export function paint(g, s, cached = makeCache()) {
+  rect(g, 0, 0, 768, 480, '#1c171c');
+  if (s.mode === 'bench') renderBench(g, s, cached);
+  else if (s.mode === 'debrief') renderDebrief(g, s, cached);
   else {
-    spine(c,game,cache);
-    playfields(c,game,cache);
+    renderSpine(g, s, cached);
+    renderPlayfield(g, s, cached);
   }
 }
-let last=performance.now(), buffer=0;
-function frame(now) {
-  buffer += Math.min(.1,(now-last)/1000);
-  last=now;
-  while (buffer>=STEP) {
-    if (!game.staged && !params.has('verify')) game.tick(keys());
-    buffer-=STEP;
+if (typeof document !== 'undefined') {
+  const canvas = document.querySelector('#watch');
+  const g = canvas.getContext('2d');
+  const cached = makeCache((w, h) => new OffscreenCanvas(w, h));
+  const query = new URLSearchParams(location.search);
+  const id = Number(query.get('scene'));
+  const frozen = [1, 2, 3, 4].includes(id);
+  const verify = query.has('verify');
+  const sound = makeSound();
+  let storage;
+  try { storage = localStorage; } catch {}
+  const fresh = () => {
+    const game = createGame(verify ? undefined : storage, verify ? 0 : Math.floor(Math.random() * 120));
+    if (!verify) game.sound = sound;
+    return game;
+  };
+  let s = frozen ? sceneState(id) : fresh();
+  function act(code) {
+    if (frozen) return false;
+    if (s.mode === 'debrief' && (code === 'Enter' || code === 'KeyR')) { s = fresh(); return true; }
+    if (code === 'Enter') return plunge(s);
+    if (code === 'Space') return s.mode === 'ready' ? plunge(s) : shift(s);
+    if (code === 'KeyW' || code.startsWith('Shift')) return nudge(s);
+    if (s.mode === 'bench') {
+      if (code === 'ArrowLeft' || code === 'ArrowRight') regulate(s, Math.max(0, Math.min(2, s.regulatorIndex + (code === 'ArrowLeft' ? -1 : 1))));
+      if (code.startsWith('Digit')) install(s, Number(code.slice(-1)) - 1);
+      return true;
+    }
+    if (s.fork && (code === 'Digit1' || code === 'Digit2')) return chooseFork(s, code === 'Digit1');
+    if (code === 'Tab' && s.balls.length > 1) { s.focus = (s.focus + 1) % s.balls.length; return true; }
+    return false;
   }
-  paint();
-  requestAnimationFrame(frame);
+  const keys = bindInput(canvas, act, (x, y) => {
+    if (s.mode === 'debrief') return act('Enter');
+    if (s.mode === 'ready') return act('Enter');
+    if (s.mode === 'bench' && y > 385 && y < 432) { regulate(s, Math.min(2, Math.floor(x / 256))); return true; }
+    if (s.mode === 'bench' && x > 335 && y >= 126 && y < 332) return act('Digit' + (1 + Math.floor((y - 126) / 71)));
+    if (s.mode === 'bench' && y >= 432) return act('Enter');
+    if (s.fork && x < 300 && y >= 287 && y < 354) return act(y < 320 ? 'Digit1' : 'Digit2');
+    return false;
+  });
+  if (verify) window.watch = { state: () => s, step: (frames = 1, held = keys()) => {
+    for (let i = 0; i < frames; i++) tick(s, held);
+    paint(g, s, cached);
+  } };
+  let last = 0, carry = 0;
+  function frame(now) {
+    if (last) carry += Math.min(.1, (now - last) / 1000);
+    last = now;
+    while (carry >= TICK) { tick(s, keys()); carry -= TICK; }
+    paint(g, s, cached);
+    requestAnimationFrame(frame);
+  }
+  paint(g, s, cached);
+  document.documentElement.dataset.ready = 'yes';
+  if (!frozen && !verify) requestAnimationFrame(frame);
 }
-paint();
-document.documentElement.dataset.ready = 'true';
-if (params.has('verify')) window.inspection = {
-  get game() { return game; },
-  reset,
-  step: (count, down) => { for (let i=0;i<count;i++) game.tick(down); },
-};
-requestAnimationFrame(frame);

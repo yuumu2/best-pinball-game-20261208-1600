@@ -1,38 +1,38 @@
-export function bindInput(canvas, action, wake) {
+const relevant = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Enter', 'Space', 'KeyW', 'ShiftLeft', 'ShiftRight', 'Digit1', 'Digit2', 'Digit3', 'Tab', 'KeyR']);
+export function bindInput(canvas, act, click) {
   const held = new Set();
-  const presses = {
-    Space: 'shift', Enter: 'enter', KeyW: 'nudge', ShiftLeft: 'nudge', ShiftRight: 'nudge',
-    Digit1: 'mod0', Digit2: 'mod1', Digit3: 'mod2',
-    KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  };
-  window.addEventListener('keydown', event => {
-    const kind=presses[event.code];
-    if (!kind) return;
-    event.preventDefault();
-    wake();
-    held.add(event.code);
-    if (!event.repeat) action(kind);
+  const buttons = new Set();
+  function press(code) {
+    if (!held.has(code)) act(code);
+    held.add(code);
+  }
+  window.addEventListener('keydown', e => {
+    if (!relevant.has(e.code)) return;
+    if (e.code !== 'Tab' || (!e.repeat && act('Tab') === true)) e.preventDefault();
+    if (e.code !== 'Tab') press(e.code);
   });
-  window.addEventListener('keyup', event => held.delete(event.code));
-  window.addEventListener('blur', () => held.clear());
-  canvas.addEventListener('contextmenu', event => event.preventDefault());
-  canvas.addEventListener('pointerdown', event => {
-    wake();
-    const r=canvas.getBoundingClientRect();
-    const x=(event.clientX-r.left)*768/r.width, y=(event.clientY-r.top)*480/r.height;
-    if (!action('point',x,y)) {
-      held.add(event.button===2 ? 'MouseRight' : 'MouseLeft');
-      canvas.setPointerCapture(event.pointerId);
+  window.addEventListener('keyup', e => held.delete(e.code));
+  window.addEventListener('blur', () => { held.clear(); buttons.clear(); });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => {
+    canvas.focus();
+    canvas.setPointerCapture(e.pointerId);
+    const box = canvas.getBoundingClientRect();
+    if (!click((e.clientX - box.left) / box.width * 768, (e.clientY - box.top) / box.height * 480)) {
+      buttons.add(e.button === 2 ? 2 : 0);
     }
   });
-  window.addEventListener('pointerup', event => held.delete(event.button===2 ? 'MouseRight' : 'MouseLeft'));
-  canvas.addEventListener('pointercancel', () => held.clear());
-  canvas.addEventListener('lostpointercapture', () => {
-    held.delete('MouseLeft');
-    held.delete('MouseRight');
-  });
-  return () => [
-    held.has('KeyA') || held.has('ArrowLeft') || held.has('MouseLeft'),
-    held.has('KeyD') || held.has('ArrowRight') || held.has('MouseRight'),
-  ];
+  window.addEventListener('pointerup', e => buttons.delete(e.button === 2 ? 2 : 0));
+  canvas.addEventListener('pointercancel', () => buttons.clear());
+  for (const button of document.querySelectorAll('[data-key]')) {
+    const code = button.dataset.key;
+    button.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      press(code);
+    });
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(name, () => held.delete(code));
+  }
+  return () => [held.has('KeyA') || held.has('ArrowLeft') || buttons.has(0),
+    held.has('KeyD') || held.has('ArrowRight') || buttons.has(2)];
 }

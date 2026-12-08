@@ -4,27 +4,31 @@
 [![rank](https://make.fun/badge/best-pinball-game-20261208-1600/yuumu2/best-pinball-game-20261208-1600/rank.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600/leaderboard)
 [![reward](https://make.fun/badge/best-pinball-game-20261208-1600/yuumu2/best-pinball-game-20261208-1600/reward.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600)
 
-[View the competition on make.fun](https://make.fun/bounty/best-pinball-game-20261208-1600).
-
-DIAL & WORKS — a twin-face pinball table inside an opened mechanical watch. Press SPACE to punch the ball through the playfield glass between THE DIAL and THE WORKS at the exact same coordinates.
+An opened mechanical watch with two pinball faces. Punch through the glass at the ball’s exact position to turn a centre drain into a save or enter the Moonphase Vault from behind its shutter.
 
 ## Play
 
-From this folder, run `node serve.ts` and open the local URL it prints.
+- **Enter** plunges, leaves the Watchmaker’s Bench or replays.
+- **A/D**, **←/→** or the left and right mouse buttons operate the paired flippers.
+- **Space** shifts the selected ball. The Ghost Reticle previews the landing. Bumpers and ramps recharge Shift Pips.
+- **W** or **Shift** nudges. A third nudge in the same ball tilts the table.
+- At the **Bell-Gate Fork**, **1** cashes the spring and **2** holds the wind. During multiball, **Tab** changes which ball shifts.
+- At the **Bench**, **1–3** buys a mod from the draft and **←/→** sets the regulator. Each mod has a benefit and a cost.
 
-- **Enter** plunges, advances from the Watchmaker's Bench, or starts a new game.
-- **A / D**, the left and right arrows, or the two mouse buttons work the flippers on both faces.
-- **Space** spends a Shift Pip. Read the Ghost Reticle before crossing the glass.
-- **W / Shift** nudges. The third nudge tilts and forfeits the ball's bonus.
-- At the Chime Fork, **A** cashes the spring and **D** holds the wind.
-- At the Bench, **1–3** install a coupled mod and **← / →** set the Regulator Lever.
+## Local commands
 
-Each ball has three contracts and an active threat forecast. The Works winds the mainspring and feeds the Dial's multiplier. Near the bottom, shift away from a centre escape or an Oil-Sump outlane before the ball falls. The service report shows the five scoring buckets and the cause of each drain.
+Run from this directory with Node 24 or later.
 
-## Capture and check
+| Command | Action |
+| --- | --- |
+| `node serve.ts` | Serve the game at http://localhost:8080 |
+| `node serve.ts --verify` | Run the browser playability pass |
+| `node serve.ts --capture` | Render the four staged frames and write `shots.json` |
+| `node serve.ts --raster` | Capture the staged frames through the SVG fallback |
+| `MAKEFUN_OUTPUT_DIR=/tmp/dial-works node main.ts` | Write the contest output tree |
 
-`node serve.ts --capture` renders the four `?scene=1…4` states at 768×480 and updates `shots.json`. `node serve.ts --verify` exercises the staged scenes and a three-ball run. Both commands use an existing Playwright and Chromium setup. Set `PLAYWRIGHT_MODULE` and `CHROMIUM_PATH` when needed.
+Use `CHROMIUM_PATH` to point the browser commands at an existing Chromium executable.
 
-If Chromium cannot start, the capture and verification commands fall back to the same paint and input code under Node. This path uses FFmpeg's librsvg decoder for JPEG output. Add `--raster` to select it directly.
+The four `?scene=1` through `?scene=4` URLs freeze the save, fork, Bench, and post-mortem for capture. Open the unqualified URL for live play.
 
-`MAKEFUN_OUTPUT_DIR=/tmp/dial-works node main.ts` assembles the offline game, screenshots and dossier.
+The browser-free capture runs the game’s paint code in Node and uses FFmpeg with librsvg to rasterize the resulting SVG. When Chromium is unavailable, verification runs the same assertions directly against the game simulation.

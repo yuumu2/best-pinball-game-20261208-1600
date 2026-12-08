@@ -1,106 +1,121 @@
-import { STEP, SUBSTEPS, GRAVITY, TERMINAL_SPEED, RADIUS, RAILS, FLIPPERS, BUMPERS, SLINGS, SPINNER, TARGETS, POCKET, POST, clamp } from './config.js';
+import { arch, coils, DT, posts, R, rails, slings, targets, vault, wheel } from './config.js';
 
-export function nearest(x, y, ax, ay, bx, by) {
+export function closest(x, y, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay;
-  const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-  return [ax + dx * t, ay + dy * t];
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return [ax + t * dx, ay + t * dy];
 }
-export function railDistance(x, y) {
-  return Math.min(...RAILS.map(rail => {
-    const [px, py] = nearest(x, y, ...rail);
-    return Math.hypot(x - px, y - py);
-  }));
+export function distance(x, y, ax, ay, bx, by) {
+  const [cx, cy] = closest(x, y, ax, ay, bx, by);
+  return Math.hypot(x - cx, y - cy);
 }
-export function drainKind(s, face, x, y) {
-  if (y < 395) return '';
-  if (face === 0 && Math.abs(x - 152) < 33 + (s.mods.has(2) ? 3.5 : 0)) return 'Centre escape';
-  const lip = face === 1 ? 53 + (s.oilThreat ? 3 : 0) - (s.mods.has(1) ? 7 : 0) : 38;
-  if (x < lip || (x > 304 - lip && x < 266)) return face ? 'Oil-sump outlane' : 'Dial outlane';
+export function bank(state, face) {
+  return rails[face].map((rail, i) => {
+    const adjust = face === 1 && state.mods.includes(1) ? -7 : face === 1 && state.threat === 0 ? 5 : 0;
+    if (i >= 4 && adjust) {
+      const [ax, ay, bx, by, r] = rail;
+      return [ax + (ax < 149 ? adjust : -adjust), ay, i < 8 ? bx + (bx < 149 ? adjust : -adjust) : bx, by, r];
+    }
+    if (face === 0 && state.mods.includes(2) && i >= 8) {
+      return [rail[0], rail[1], rail[2] + (i === 8 ? -7 : 7), rail[3], rail[4]];
+    }
+    return rail;
+  });
+}
+export function nearestArc(x, y, [cx, cy, radius, start, end]) {
+  let angle = Math.atan2(y - cy, x - cx);
+  if (angle < 0) angle += Math.PI * 2;
+  if (angle < start - Math.PI) angle += Math.PI * 2;
+  const theta = Math.max(start, Math.min(end, angle));
+  return [cx + radius * Math.cos(theta), cy + radius * Math.sin(theta)];
+}
+export function drain(state, face, x, y) {
+  const sump = face ? 61 + (state.mods.includes(1) ? -7 : state.threat === 0 ? 5 : 0) : 40;
+  if (y > 398 && (x < sump || (x > 254 - sump && x < 265))) return face ? 'Oil-Sump outlane' : 'Dial outlane';
+  const mouth = face ? 21 : state.mods.includes(2) ? 58 : 51;
+  if (y > 395 && Math.abs(x - 149) < mouth && (!face || y > 432)) return 'Centre drain';
   return '';
 }
-function collide(b, x, y, radius, restitution, boost = 0, surfaceX = 0, surfaceY = 0) {
-  const dx = b.x - x, dy = b.y - y;
-  const distance = Math.hypot(dx, dy);
-  if (distance >= radius + RADIUS) return false;
-  const nx = distance ? dx / distance : 0, ny = distance ? dy / distance : -1;
-  b.x = x + nx * (radius + RADIUS + .04);
-  b.y = y + ny * (radius + RADIUS + .04);
-  const inward = (b.vx - surfaceX) * nx + (b.vy - surfaceY) * ny;
-  if (inward >= 0) return false;
-  const impulse = Math.max(boost, -inward * (1 + restitution));
-  b.vx += nx * impulse;
-  b.vy += ny * impulse;
+export function flipper(face, side, lift) {
+  const ax = side ? 199 : 99, ay = 397;
+  const angle = .33 - lift * 1.03;
+  const length = face ? 44 : 46;
+  return [ax, ay, ax + (side ? -1 : 1) * length * Math.cos(angle), ay + length * Math.sin(angle), 6];
+}
+export function shutterClosed(state) {
+  return !state.mods.includes(2) && (!state.open || (state.threat === 1 && state.elapsed < 8));
+}
+function rebound(ball, ax, ay, bx, by, radius, restitution, kick = 0, ux = 0, uy = 0) {
+  const [x, y] = closest(ball.x, ball.y, ax, ay, bx, by);
+  const dx = ball.x - x, dy = ball.y - y;
+  const dist = Math.hypot(dx, dy);
+  const gap = radius + R;
+  if (dist >= gap) return false;
+  const nx = dist ? dx / dist : 0, ny = dist ? dy / dist : -1;
+  ball.x = x + nx * (gap + .05);
+  ball.y = y + ny * (gap + .05);
+  const normal = (ball.vx - ux) * nx + (ball.vy - uy) * ny;
+  if (normal >= 0) return false;
+  const impulse = Math.max(-normal * (1 + restitution), kick - normal);
+  ball.vx += nx * impulse;
+  ball.vy += ny * impulse;
   return true;
 }
-function capsule(b, rail, r, restitution) {
-  return collide(b, ...nearest(b.x, b.y, ...rail), r, restitution);
-}
-function flipper(b, index, old, angle, active, dt) {
-  const [x, y] = FLIPPERS[index];
-  const omega = (angle - old) / dt;
-  // Sample the swept capsule closely enough that the tip moves under one ball radius.
-  const slices = Math.max(1, Math.ceil(Math.abs(angle - old) * 40 / 4));
-  for (let i = 1; i <= slices; i++) {
-    const a = old + (angle - old) * i / slices;
-    const endX = x + 41 * Math.cos(a), endY = y + 41 * Math.sin(a);
-    const [cx, cy] = nearest(b.x, b.y, x, y, endX, endY);
-    if (collide(b, cx, cy, 6, .58, active ? 130 : 0, -omega * (cy - y), omega * (cx - x)) && active) {
-      b.vy = Math.min(b.vy, -420 - Math.abs(cx - x) * 9);
-      b.vx += index ? -95 : 95;
+const circle = (ball, [x, y, r], bounce, kick) => rebound(ball, x, y, x, y, r, bounce, kick);
+
+export function stepBall(state, ball, event, geometry = bank(state, ball.face)) {
+  const { face } = ball;
+  const previousX = ball.x, previousY = ball.y;
+  ball.vy += 620 * state.regulator.gravity * DT;
+  const speed = Math.hypot(ball.vx, ball.vy);
+  const scale = Math.min(1, 1180 / (speed || 1));
+  ball.vx *= scale;
+  ball.vy *= scale;
+  ball.x += ball.vx * DT * state.regulator.speed;
+  ball.y += ball.vy * DT * state.regulator.speed;
+  // A one-way lane guide feeds the arch and keeps free balls out of the plunger track.
+  if (ball.lane && ball.y < 123) {
+    ball.lane = false;
+    ball.x = 256;
+    ball.vx = -305;
+  }
+  if (!ball.lane && ball.x > 263 && ball.y > 146 && previousX < 268) ball.x = 260.4;
+  for (const rail of geometry) rebound(ball, ...rail, .76);
+  for (const arc of arch) {
+    const [x, y] = nearestArc(ball.x, ball.y, arc);
+    rebound(ball, x, y, x, y, 3, .76);
+  }
+  if (posts[face]) circle(ball, posts[face], .96, 440);
+  for (const [i, bumper] of coils[face].entries()) {
+    if (circle(ball, bumper, .94, 425)) {
+      // The jewel cups have staggered contact springs. This also breaks vertical return loops.
+      ball.vx += i % 2 ? -47 : 47;
+      event('bumper', ball, i);
     }
   }
-}
-export function physics(s, keys) {
-  const dt = STEP / SUBSTEPS;
-  for (let i = 0; i < SUBSTEPS; i++) {
-    const previous = s.angles.slice();
-    FLIPPERS.forEach(([, , rest, raised], k) => {
-      const target = keys[k] && !s.tilt ? raised : rest;
-      s.angles[k] += clamp(target - s.angles[k], -24 * dt, 24 * dt);
-    });
-    for (const b of [...s.balls]) {
-      if (b.ready || b.fork) continue;
-      if (b.ramp) { s.ride(b, dt); continue; }
-      b.vy += GRAVITY * s.reg.gravity * dt;
-      const v = Math.hypot(b.vx, b.vy);
-      if (v > TERMINAL_SPEED) { b.vx *= TERMINAL_SPEED / v; b.vy *= TERMINAL_SPEED / v; }
-      b.x += b.vx * dt * s.reg.speed;
-      b.y += b.vy * dt * s.reg.speed;
-      if (b.launch && b.y < 141) {
-        b.launch = false;
-        b.x = 254;
-        b.vx = -230;
-        b.vy *= .73;
-      }
-      if (!b.launch) {
-        if (b.y > 459) { s.drain(b); continue; }
-        b.x = clamp(b.x, 12, 291);
-        if (b.x === 12 || b.x === 291) b.vx *= -.76;
-        RAILS.forEach(rail => capsule(b, rail, 2.4, .72));
-        const rimDistance = Math.hypot(b.x - 153, b.y - 215);
-        if (b.y < 130 && rimDistance > 147 - RADIUS) {
-          const scale = 147 / rimDistance;
-          collide(b, 153 + (b.x - 153) * scale, 215 + (b.y - 215) * scale, 1, .72);
-        }
-        if (s.tryRamp(b)) continue;
-        BUMPERS[b.face].forEach(([x, y, r], k) => {
-          if (collide(b, x, y, r, .94, 415)) s.hit('bumper', b, k);
-        });
-        SLINGS.forEach(([x, y], k) => {
-          if (collide(b, x, y, 9, .9, k === 1 && s.mods.has(1) && !b.face ? 0 : 370)) s.hit('sling', b, k);
-        });
-        if (b.face) {
-          if (collide(b, ...POST, .8, 464)) s.hit('post', b);
-          if (collide(b, ...SPINNER, .84, 365)) s.hit('spinner', b);
-        } else {
-          TARGETS.forEach(([x, y], k) => {
-            if (s.targets[k] || !capsule(b, [x - 9, y, x + 9, y], 4, .83)) return;
-            s.hit('target', b, k);
-          });
-          if (!s.vaultOpen && collide(b, ...POCKET, .84)) s.hit('shutter', b);
-        }
-        FLIPPERS.forEach((_, k) => flipper(b, k, previous[k], s.angles[k], keys[k] && !s.tilt, dt));
-      }
+  for (const [i, sling] of slings.entries()) {
+    const kick = !face && i === 1 && state.mods.includes(1) ? 0 : 465;
+    if (rebound(ball, ...sling, .83, kick) && kick) event('sling', ball, i);
+  }
+  if (!face) {
+    for (const [i, [x, y]] of targets.entries()) {
+      if (!(state.targets & 1 << i) && rebound(ball, x - 10, y, x + 10, y, 4, .7)) event('target', ball, i);
+    }
+    if (shutterClosed(state)) rebound(ball, vault[0] - 14, vault[1] + 5, vault[0] + 14, vault[1] + 5, 4, .76);
+  } else if (circle(ball, wheel, .78, 315)) event('tooth', ball);
+  for (let side = 0; side < 2; side++) {
+    const lift = state.lift[side], old = state.oldLift[side];
+    const from = flipper(face, side, old), to = flipper(face, side, lift);
+    const ux = (to[2] - from[2]) / DT, uy = (to[3] - from[3]) / DT;
+    const middle = flipper(face, side, (old + lift) / 2);
+    for (const capsule of [from, middle, to]) {
+      if (rebound(ball, ...capsule, .68, 0, ux * .72, uy * .72)) break;
     }
   }
+  // A ball wedged under a resting bat passes into the apron channel on its next roll.
+  const slowAtHeel = ball.y > 393 && ball.y < 428 && Math.hypot(ball.vx, ball.vy) < 16
+    && (ball.x < 101 || ball.x > 197);
+  ball.settled = slowAtHeel ? (ball.settled ?? 0) + DT : 0;
+  if (ball.settled > .2) ball.apron = true;
+  event('travel', ball, previousY);
 }

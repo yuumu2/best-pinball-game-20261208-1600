@@ -1,7 +1,13 @@
-:root { color-scheme: dark; background: #110e13; }
+:root { color-scheme: dark; background: #1c171c; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100dvh; display: grid; place-items: center; overflow: hidden; }
-main { width: min(100vw, 160dvh); }
-canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; touch-action: none; }
-canvas:focus { outline: none; }
-canvas:focus-visible { outline: 1px solid #c19464; outline-offset: -1px; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+main { width: min(100vw, 160vh); }
+canvas { width: 100%; height: auto; display: block; touch-action: none; }
+canvas:focus-visible { outline: 2px solid #e5b979; outline-offset: -2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#touch { display: none; }
+@media (pointer: coarse) {
+  main { width: min(100vw, max(240px, calc((100svh - 58px) * 1.6))); }
+  #touch { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem; }
+  #touch button { flex: 1; min-height: 44px; touch-action: none; color: #ffe6bb; background: #3e2926; border: 1px solid #ae8150; }
+}

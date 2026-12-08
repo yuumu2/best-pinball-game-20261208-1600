@@ -2,14 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#110e13">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1c171c">
   <title>DIAL &amp; WORKS</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <main aria-label="DIAL &amp; WORKS cabinet">
-    <canvas width="768" height="480" tabindex="0" aria-label="Dial and Works pinball. Enter plunges, A and D control the flippers, Space shifts between faces, W nudges."></canvas>
+  <main>
+    <canvas id="watch" width="768" height="480" tabindex="0" aria-label="Dial and Works pinball" aria-describedby="controls">DIAL &amp; WORKS requires Canvas 2D.</canvas>
+    <p id="controls" class="visually-hidden">Enter plunges or replays. A and D or the arrow keys operate the flippers. Space shifts through the glass. W or Shift nudges. Tab selects a ball in multiball. At the Bench, 1 through 3 draft a mod and arrows set the regulator. At the fork, 1 cashes the spring and 2 holds the wind.</p>
+    <div id="touch" aria-label="Touch controls">
+      <button data-key="KeyA" aria-label="Left flipper">◀</button>
+      <button data-key="Space">Shift</button>
+      <button data-key="KeyW">Nudge</button>
+      <button data-key="KeyD" aria-label="Right flipper">▶</button>
+    </div>
   </main>
   <script type="module" src="./src/main.js"></script>
 </body>

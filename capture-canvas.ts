@@ -1,107 +1,114 @@
-// A local renderer for hosts that cannot start Chromium. The game still paints the scene.
-import { spawnSync } from 'node:child_process';
-import { strict as assert } from 'node:assert';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { paint, sceneState } from './game/src/main.js';
 
-const xml = (value: unknown) => String(value).replace(/[&<>"']/g, ch =>
-  ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&apos;' })[ch]!);
+const escapeXml = (s: unknown) => String(s).replace(/[&<>"']/g, ch => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
+}[ch]!));
+const number = (n: number) => Number(n.toFixed(3));
 
-export function svgCabinet() {
-  const defs: string[] = [];
-  const put = (id: string, data: string) => {
-    defs.push(data.replace('@id', id));
-    return id;
-  };
-  const define = (data: string) => put('cabinet-' + defs.length, data);
-  function canvas() {
-    const commands: string[] = [];
-    const stack: any[] = [];
-    let state = { fillStyle:'#000', strokeStyle:'#000', globalAlpha:1, lineWidth:1,
-      lineJoin:'round', lineCap:'round', textAlign:'left', font:'10px sans-serif', groups:0 };
-    let path = '', shape = '';
-    const context = {
-      get fillStyle() { return state.fillStyle; },
-      set fillStyle(v) { state.fillStyle = v; },
-      get strokeStyle() { return state.strokeStyle; },
-      set strokeStyle(v) { state.strokeStyle = v; },
-      set globalAlpha(v) { state.globalAlpha = v; },
-      set lineWidth(v) { state.lineWidth = v; },
-      set lineJoin(v) { state.lineJoin = v; },
-      set lineCap(v) { state.lineCap = v; },
-      set font(v) { state.font = v; },
-      set textAlign(v) { state.textAlign = v; },
-      beginPath() { path=''; shape=''; },
-      moveTo(x:number,y:number) { path+=`M${x},${y} `; },
-      lineTo(x:number,y:number) { path+=`L${x},${y} `; },
-      bezierCurveTo(a:number,b:number,c:number,d:number,e:number,f:number) { path+=`C${a},${b} ${c},${d} ${e},${f} `; },
-      // The cabinet only uses complete circular arcs on its 2D paint surface.
-      arc(x:number,y:number,r:number) { shape=`circle cx="${x}" cy="${y}" r="${r}"`; },
-      roundRect(x:number,y:number,w:number,h:number,r:number) { shape=`rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"`; },
-      fillRect(x:number,y:number,w:number,h:number) {
-        commands.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${state.fillStyle}"/>`);
-      },
-      fill() { commands.push(`<${shape || `path d="${path}"`} fill="${state.fillStyle}" opacity="${state.globalAlpha}"/>`); },
-      stroke() {
-        commands.push(`<${shape || `path d="${path}"`} fill="none" stroke="${state.strokeStyle}" stroke-width="${state.lineWidth}" stroke-linecap="${state.lineCap}" stroke-linejoin="${state.lineJoin}" opacity="${state.globalAlpha}"/>`);
-      },
-      clip() {
-        const id=define(`<clipPath id="@id"><${shape || `path d="${path}"`}/></clipPath>`);
-        commands.push(`<g clip-path="url(#${id})">`);
-        state.groups++;
-      },
-      save() { stack.push({ ...state }); },
-      restore() {
-        const old=stack.pop();
-        commands.push('</g>'.repeat(state.groups-old.groups));
-        state=old;
-      },
-      translate(x:number,y:number) { commands.push(`<g transform="translate(${x} ${y})">`); state.groups++; },
-      scale(x:number,y:number) { commands.push(`<g transform="scale(${x} ${y})">`); state.groups++; },
-      createLinearGradient(x1:number,y1:number,x2:number,y2:number) {
-        return gradient('linearGradient',`x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`);
-      },
-      createRadialGradient(fx:number,fy:number,_inner:number,cx:number,cy:number,r:number) {
-        return gradient('radialGradient',`fx="${fx}" fy="${fy}" cx="${cx}" cy="${cy}" r="${r}"`);
-      },
-      measureText(value:string) { return { width: value.length * Number(state.font.match(/([\d.]+)px/)?.[1] || 10) * .59 }; },
-      fillText(value:unknown,x:number,y:number) {
-        const font = state.font.match(/([\d.]+)px (.+)/);
-        const anchor = state.textAlign==='right' ? 'end' : state.textAlign==='center' ? 'middle' : 'start';
-        const family = font?.[2]==='Georgia' ? 'Georgia, serif' : font?.[2] || 'sans-serif';
-        commands.push(`<text x="${x}" y="${y}" text-anchor="${anchor}" font-family="${family}" font-size="${font?.[1] || 10}" fill="${state.fillStyle}">${xml(value)}</text>`);
-      },
-      drawImage(source:any,x:number,y:number,w:number,h:number) {
-        const id=define(`<g id="@id">${source.body()}</g>`);
-        commands.push(`<use href="#${id}" xlink:href="#${id}" transform="translate(${x} ${y}) scale(${w/source.width} ${h/source.height})"/>`);
-      },
-    };
-    return { width:768, height:480, getContext:()=>context,
-      addEventListener() {}, body:()=>commands.join('')+'</g>'.repeat(state.groups) };
+class SvgCanvas {
+  output: string[] = [];
+  defs: string[] = [];
+  stack: Array<[string, number]> = [];
+  transform = '';
+  path = '';
+  circle: [number, number, number] | null = null;
+  fillStyle = '#000';
+  strokeStyle = '#000';
+  lineWidth = 1;
+  lineCap = 'butt';
+  lineJoin = 'miter';
+  globalAlpha = 1;
+  font = '12px Arial';
+  textAlign = 'left';
+  dash: number[] = [];
+
+  save() { this.stack.push([this.transform, this.globalAlpha]); }
+  restore() {
+    [this.transform, this.globalAlpha] = this.stack.pop() ?? ['', 1];
   }
-  function gradient(name:string, attributes:string) {
+  translate(x: number, y: number) { this.transform += ' translate(' + number(x) + ' ' + number(y) + ')'; }
+  scale(x: number, y: number) { this.transform += ' scale(' + number(x) + ' ' + number(y) + ')'; }
+  beginPath() { this.path = ''; this.circle = null; }
+  moveTo(x: number, y: number) { this.path += 'M' + number(x) + ' ' + number(y); }
+  lineTo(x: number, y: number) { this.path += 'L' + number(x) + ' ' + number(y); }
+  arc(x: number, y: number, r: number) { this.circle = [x, y, r]; }
+  setLineDash(dash: number[]) { this.dash = dash; }
+
+  color(value: string, target: string) {
+    return value.length === 9 && value.startsWith('#')
+      ? target + '="' + value.slice(0, 7) + '" ' + target + '-opacity="' + number(parseInt(value.slice(7), 16) / 255) + '"'
+      : target + '="' + escapeXml(value) + '"';
+  }
+  createLinearGradient(x1: number, y1: number, x2: number, y2: number) {
+    const id = 'g' + this.defs.length, idx = this.defs.length;
+    const open = `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">`;
     const stops: string[] = [];
+    this.defs.push(open + '</linearGradient>');
     return {
-      addColorStop(offset:number, colour:string) { stops.push(`<stop offset="${offset}" stop-color="${colour}"/>`); },
-      toString() { return `url(#${define(`<${name} id="@id" gradientUnits="userSpaceOnUse" ${attributes}>${stops.join('')}</${name}>`)})`; },
+      addColorStop: (offset: number, color: string) => {
+        stops.push(`<stop offset="${offset}" ${this.color(color, 'stop-color')}/>`);
+        this.defs[idx] = open + stops.join('') + '</linearGradient>';
+      },
+      toString: () => 'url(#' + id + ')',
     };
   }
-  const screen=canvas();
-  return { screen, canvas, svg:()=>`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="768" height="480"><defs>${defs.join('')}</defs>${screen.body()}</svg>` };
+  attributes(stroke: boolean) {
+    const general = `transform="${this.transform.trim()}" opacity="${number(this.globalAlpha)}"`;
+    if (!stroke) return general + ' ' + this.color(String(this.fillStyle), 'fill');
+    const dash = this.dash.length ? ` stroke-dasharray="${this.dash.join(' ')}"` : '';
+    return general + ` fill="none" ${this.color(String(this.strokeStyle), 'stroke')} stroke-width="${this.lineWidth}" stroke-linecap="${this.lineCap}" stroke-linejoin="${this.lineJoin}"` + dash;
+  }
+  shape(stroke: boolean) {
+    const attr = this.attributes(stroke);
+    if (this.circle) {
+      const [x, y, r] = this.circle.map(number);
+      this.output.push(`<circle cx="${x}" cy="${y}" r="${r}" ${attr}/>`);
+    } else this.output.push(`<path d="${this.path}" ${attr}/>`);
+  }
+  stroke() { this.shape(true); }
+  fill() { this.shape(false); }
+  rectangle(x: number, y: number, w: number, h: number, stroke: boolean) {
+    this.output.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${this.attributes(stroke)}/>`);
+  }
+  fillRect(x: number, y: number, w: number, h: number) { this.rectangle(x, y, w, h, false); }
+  strokeRect(x: number, y: number, w: number, h: number) { this.rectangle(x, y, w, h, true); }
+  fillText(value: string, x: number, y: number) {
+    const [, weight = '400', size = '12', family = 'sans-serif'] = /^(?:(\d+) )?([\d.]+)px (.*)$/.exec(this.font) ?? [];
+    const anchor = this.textAlign === 'center' ? 'middle' : this.textAlign === 'right' ? 'end' : 'start';
+    this.output.push(`<text x="${x}" y="${y}" ${this.attributes(false)} text-anchor="${anchor}" font-family="${escapeXml(family)}" font-weight="${weight}" font-size="${size}">${escapeXml(value)}</text>`);
+  }
+  svg() {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="768" height="480" viewBox="0 0 768 480"><defs>' +
+      this.defs.join('') + '</defs>' + this.output.join('') + '</svg>';
+  }
 }
-
-export function jpeg(svg: string) {
-  const job=mkdtempSync(join(tmpdir(),'dial-render-'));
+export async function captureRaster(scene: number, path: string) {
+  const canvas = new SvgCanvas();
+  paint(canvas, sceneState(scene));
+  const directory = await mkdtemp(join(tmpdir(), 'dial-works-svg-'));
   try {
-    const source=join(job,'frame.svg');
-    writeFileSync(source,svg);
-    const run=spawnSync('ffmpeg',['-v','error','-threads','1','-c:v','librsvg',
-      '-i',source,'-frames:v','1','-an','-c:v','mjpeg','-threads','1','-q:v','3','-f','image2pipe','pipe:1'],
-      { maxBuffer:4*1024*1024 });
-    assert.equal(run.status,0,run.stderr.toString() || run.error?.message);
-    return run.stdout;
+    const source = join(directory, 'scene.svg');
+    await writeFile(source, canvas.svg());
+    const jpg = await new Promise<Buffer>((accept, reject) => {
+      const raster = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-c:v', 'librsvg',
+        '-i', source, '-frames:v', '1', '-threads', '1', '-c:v', 'mjpeg', '-q:v', '3', '-f', 'image2pipe', 'pipe:1'],
+      { stdio: ['ignore', 'pipe', 'pipe'] });
+      const chunks: Buffer[] = [];
+      let details = '';
+      raster.stdout.on('data', chunk => chunks.push(chunk));
+      raster.stderr.on('data', chunk => { details += chunk; });
+      raster.once('error', reject);
+      raster.once('close', status => {
+        if (status === 0 && chunks.length) accept(Buffer.concat(chunks));
+        else reject(Error('SVG rasterization requires FFmpeg with librsvg: ' + details));
+      });
+    });
+    await writeFile(path, jpg);
   } finally {
-    rmSync(job,{ recursive:true, force:true });
+    await rm(directory, { recursive: true, force: true });
   }
 }

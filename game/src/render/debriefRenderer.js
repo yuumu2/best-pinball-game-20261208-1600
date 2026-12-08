@@ -1,56 +1,52 @@
-import { fmt } from '../config.js';
-import { BUCKETS, medal, total } from '../scoring.js';
-import { folio, miniature, panel, GOLD, INK, MUTED } from './benchRenderer.js';
-import { box, label, line } from './tableCache.js';
+import { buckets, format, medal } from '../scoring.js';
+import { palette } from '../config.js';
+import { board, schematic } from './benchRenderer.js';
+import { frame, line, rect, text } from './tableCache.js';
 
-export function debrief(c,s) {
-  const score = total(s);
-  folio(c,'Horological Post-Mortem','D I A L  &  W O R K S   /   S E R V I C E   R E P O R T','MEDAL  /  '+medal(score).toUpperCase());
-  panel(c,35,109,329,326,'FINAL SCORE');
-  label(c,fmt(score),49,163,40,INK,'left','Georgia');
-  line(c,[[49,174],[350,174]],'#76563f');
-  BUCKETS.forEach((bucket,i) => {
-    const y=195+i*43;
-    label(c,bucket,49,y,13,INK,'left','Georgia');
-    label(c,fmt(s.buckets[i]),350,y,12,GOLD,'right','monospace');
-    const entries=s.lines[i];
-    const grouped = new Map();
-    for (const entry of entries) {
-      const key=entry.note+' '+entry.amount;
-      if (grouped.has(key)) grouped.get(key).push(entry);
-      else grouped.set(key,[entry]);
-    }
-    const groups=[...grouped.values()];
-    let arithmetic = groups.map(group => group.length>1 ? group.length+'×'+fmt(group[0].amount) : fmt(group[0].amount)).join(' + ');
-    if (arithmetic.length>57) {
-      const first=groups.slice(0,3).map(group=>fmt(group.length*group[0].amount));
-      const rest=groups.slice(3).flat().reduce((sum,entry)=>sum+entry.amount,0);
-      arithmetic=[...first,fmt(rest)+' (other hits)'].join(' + ');
-    }
-    if (i===4) arithmetic=s.deaths.map(d=>fmt(d.bonus)).join(' + ');
-    label(c,arithmetic || '0',49,y+15,9,MUTED);
-  });
-  line(c,[[49,407],[350,407]],'#76563f');
-  label(c,'SUM OF FIVE BUCKETS',49,424,8,GOLD);
-  label(c,fmt(score),350,424,10,GOLD,'right','monospace');
-  panel(c,374,109,359,171,'CAUSE OF DEATH  /  TABLE MAP');
-  miniature(c,388,141,0,s.deaths);
-  miniature(c,454,141,1,s.deaths);
-  label(c,'DIAL',416,228,8,MUTED,'center');
-  label(c,'WORKS',482,228,8,MUTED,'center');
-  s.deaths.slice(0,4).forEach((death,i) => {
-    const y=145+i*25;
-    label(c,death.ball+'  /  '+death.cause,525,y,10,INK);
-    label(c,death.bonus ? death.formula : '0 bonus',525,y+11,7.5,MUTED);
-  });
-  label(c,s.shifts+' shifts / '+s.attempts+' attempts   ·   '+s.saves+' clutch saves   ·   '+s.breaches+' breaches',388,261,9,'#87e5e8');
-  panel(c,374,290,359,145,'LOCAL LEDGER  /  TOP FIVE');
-  for (let i=0;i<5;i++) {
-    const rank=s.ranks?.[i], y=329+i*20;
-    if (rank?.current) box(c,387,y-13,332,17,'#59402d','#a2794e',2);
-    label(c,String(i+1).padStart(2,'0'),395,y,9,GOLD,'left','monospace');
-    label(c,rank?.name || '—',423,y,10,rank?.current ? INK : MUTED);
-    label(c,rank ? fmt(rank.score) : '—',708,y,10,INK,'right','monospace');
+export function renderDebrief(g, s, cached) {
+  board(g, cached);
+  text(g, 'SERVICE RECORD  /  ' + medal(s.score).toUpperCase(), 32, 39, 9, '#d6ad79');
+  text(g, 'Horological Post-Mortem', 31, 77, 33, '#fae5c4', 'left', true);
+  text(g, format(s.score), 735, 75, 37, '#ffe1a4', 'right', true);
+  const ink = '#f6ddba';
+  frame(g, 31, 98, 277, 192, '#302631', '#95734f');
+  text(g, 'Score Arithmetic', 45, 122, 16, ink, 'left', true);
+  for (const [i, bucket] of buckets.entries()) {
+    const y = 148 + i * 22;
+    if (i % 2 === 0) rect(g, 42, y - 13, 254, 18, '#392d37');
+    text(g, bucket, 48, y, 10, '#e6c9b0');
+    text(g, '+ ' + format(s.buckets[i]), 290, y, 11, ink, 'right', true);
   }
-  label(c,'ENTER   /   PLAY AGAIN  ›',730,453,11,INK,'right');
+  line(g, [[44, 253], [294, 253]], '#99744f');
+  text(g, 'FINAL SCORE', 49, 275, 9, '#d5ab78');
+  text(g, '= ' + format(s.score), 290, 275, 14, '#ffdda3', 'right', true);
+  frame(g, 31, 303, 277, 150, '#302631', '#95734f');
+  text(g, 'Shift Telemetry & Ball Bonus', 45, 327, 15, ink, 'left', true);
+  text(g, 'SHIFTS × 1,500  +  RAMPS × 4,000  +  TARGETS × 2,000', 45, 346, 7.4, '#d7b893');
+  for (const [i, h] of s.history.entries()) {
+    text(g, 'B' + h.number + '   (' + h.shifts + 'S + ' + h.ramps + 'R + ' + h.targets +
+      'T) ×' + h.peak + '  =  ' + (h.tilted ? 'FORFEITED' : format(h.bonus)), 46, 367 + i * 18, 9, ink);
+  }
+  frame(g, 320, 98, 230, 355, '#29242e', '#95734f');
+  text(g, 'Drain Map', 334, 122, 16, ink, 'left', true);
+  schematic(g, 0, 335, 136, .30, s.deaths);
+  schematic(g, 1, 437, 136, .30, s.deaths);
+  text(g, 'THE DIAL', 380, 291, 8, '#d7b893', 'center');
+  text(g, 'THE WORKS', 483, 291, 8, '#d7b893', 'center');
+  for (const [i, d] of s.deaths.slice(0, 8).entries()) {
+    text(g, 'B' + d.number, 335, 315 + i * 18, 8, palette.red);
+    text(g, (d.face ? 'Works' : 'Dial') + ' · ' + d.cause, 358, 315 + i * 18, 9, ink);
+  }
+  frame(g, 562, 98, 175, 355, '#29242e', '#95734f');
+  text(g, 'Top-5 Ledger', 576, 122, 16, ink, 'left', true);
+  for (let i = 0; i < 5; i++) {
+    const row = s.ledger[i], y = 150 + i * 42;
+    frame(g, 574, y - 14, 151, 35, row?.current ? '#534032' : '#332a35', row?.current ? '#d6ac70' : '#503b3d');
+    text(g, String(i + 1).padStart(2, '0'), 582, y + 3, 12, '#d6ad79', 'left', true);
+    text(g, row?.name ?? '—', 604, y, 9, ink);
+    if (row) text(g, format(row.score), 717, y + 13, 11, '#f6d7a0', 'right', true);
+  }
+  frame(g, 575, 390, 149, 43, '#5a4134', '#c89964');
+  text(g, 'Replay', 649, 410, 15, '#ffe3af', 'center', true);
+  text(g, 'ENTER OR CLICK', 649, 424, 7.5, '#ecd0a2', 'center');
 }

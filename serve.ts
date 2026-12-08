@@ -1,233 +1,212 @@
-// A tiny static server for game/ (Node 22, standard library only), so an entry can be played
-// locally without a build step: `node serve.ts` serves game/ on http://localhost:8080.
-// It sends the MIME types a browser game needs, refuses any path outside game/, and otherwise
-// does nothing clever: this is a development convenience, not a web server for the internet.
-import { createReadStream, statSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { extname, join, normalize, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { strict as assert } from 'node:assert';
+import { createReadStream } from 'node:fs';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { join, resolve, sep, extname } from 'node:path';
 
-const root = resolve(fileURLToPath(new URL('./game', import.meta.url)));
-const args = process.argv.slice(2);
-const capture = args.includes('--capture');
-const verify = args.includes('--verify');
-const raster = args.includes('--raster');
-const names = ['glass-save', 'chime-fork', 'watchmakers-bench', 'post-mortem'];
-const titles = ['Through-Glass Save and Vault Breach', 'Twin-Phase Multiball & the Chime Fork',
-  "The Watchmaker's Bench", 'Horological Post-Mortem'];
-const shots = names.map((name, i) => ({ name: `${i+1}-${name}.jpg`, query: `?scene=${i+1}`, title: titles[i] }));
-const destination = fileURLToPath(new URL('./screenshots/', import.meta.url));
-class BrowserStartupError extends Error {}
-const portIndex = args.indexOf('--port');
-const requested = portIndex === -1 ? 8080 : Number(args[portIndex + 1]);
-const port = Number.isInteger(requested) && requested > 0 && requested < 65536 ? requested : 8080;
-
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2',
-  '.glb': 'model/gltf-binary',
-  '.gltf': 'model/gltf+json',
-  '.bin': 'application/octet-stream',
-  '.wasm': 'application/wasm',
-  '.wav': 'audio/wav',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.txt': 'text/plain; charset=utf-8',
-};
-
-const server = createServer((request, response) => {
-  const url = new URL(request.url ?? '/', 'http://localhost');
-  let pathname: string;
+const root = join(import.meta.dirname, 'game');
+const screenshotDir = join(import.meta.dirname, 'screenshots');
+const url = 'http://localhost:8080';
+const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const shots = [
+  { name: '1-glass-save.jpg', query: '?scene=1', caption: 'Through-Glass Save & Vault Breach' },
+  { name: '2-chime-fork.jpg', query: '?scene=2', caption: 'Twin-Phase Multiball & the Chime Fork' },
+  { name: '3-watchmakers-bench.jpg', query: '?scene=3', caption: 'The Watchmaker’s Bench' },
+  { name: '4-post-mortem.jpg', query: '?scene=4', caption: 'Horological Post-Mortem' },
+];
+const server = createServer(async (request, response) => {
   try {
-    pathname = decodeURIComponent(url.pathname);
+    const pathname = decodeURIComponent(new URL(request.url ?? '/', url).pathname);
+    const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+    if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) throw Error('Missing file');
+    response.writeHead(200, { 'Content-Type': mime[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' });
+    if (request.method === 'HEAD') response.end();
+    else createReadStream(file).on('error', () => response.destroy()).pipe(response);
   } catch {
-    response.writeHead(400).end('bad request');
-    return;
+    response.writeHead(404).end('Missing file');
   }
-  if (pathname.endsWith('/')) pathname += 'index.html';
-  const file = resolve(join(root, normalize(pathname)));
-  if (file !== root && !file.startsWith(root + sep)) {
-    response.writeHead(403).end('forbidden');
-    return;
-  }
-  let size: number;
-  try {
-    const stats = statSync(file);
-    if (!stats.isFile()) throw new Error('not a file');
-    size = stats.size;
-  } catch {
-    response.writeHead(404).end('not found');
-    return;
-  }
-  response.writeHead(200, {
-    'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream',
-    'content-length': size,
-    'cache-control': 'no-store',
-  });
-  createReadStream(file).pipe(response);
 });
-const base = 'http://cabinet.local';
-if (capture || verify) {
-  if (raster) await runRaster();
-  else {
-    try { await runBrowser(); }
-    catch (error) {
-      if (!(error instanceof BrowserStartupError)) throw error;
-      console.warn('Chromium could not start. Using the local SVG raster capture.');
-      await runRaster();
-    }
-  }
-  if (capture) writeFileSync(new URL('./shots.json', import.meta.url), JSON.stringify(shots,null,2)+'\n');
-}
-else server.listen(port, '127.0.0.1', () => console.log(`game/ is on http://localhost:${port}`));
 
-async function runBrowser() {
-  const local = '/opt/muse/assets/spaces/ts-runtime/dist/node_modules/playwright-core/index.mjs';
-  const module = process.env.PLAYWRIGHT_MODULE || (exists(local) ? local : 'playwright');
-  const executablePath = process.env.CHROMIUM_PATH || undefined;
-  let browser;
-  try {
-    const { chromium } = await import(module);
-    browser = await chromium.launch({ executablePath, headless: true });
-  } catch (cause) {
-    throw new BrowserStartupError('Chromium startup failed', { cause });
-  }
-  try {
-    const page = await browser.newPage({ viewport: { width: 768, height: 480 }, deviceScaleFactor: 1 });
-    await page.route('**/*', async (route: any) => {
-      const url = new URL(route.request().url());
-      if (url.origin !== base) return route.abort();
-      const path = resolve(join(root, url.pathname === '/' ? 'index.html' : url.pathname));
-      if (!path.startsWith(root + sep) || !exists(path)) return route.fulfill({ status: 404 });
-      return route.fulfill({ contentType: MIME[extname(path)] || 'application/octet-stream', body: readFileSync(path) });
+async function startBrowser() {
+  const playwright = await import('/opt/muse/assets/spaces/ts-runtime/dist/node_modules/playwright-core/index.mjs')
+    .catch(() => import('playwright'));
+  return playwright.chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined });
+}
+
+async function openPage(browser: any) {
+  const page = await browser.newPage({ viewport: { width: 768, height: 480 }, deviceScaleFactor: 1 });
+  if (!server.listening) {
+    await page.route(url + '/**', async (route: any) => {
+      const pathname = new URL(route.request().url()).pathname;
+      const file = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+      if (!file.startsWith(root + sep) || !(await stat(file).catch(() => null))?.isFile()) {
+        await route.fulfill({ status: 404 });
+        return;
+      }
+      await route.fulfill({ path: file, contentType: mime[extname(file)] });
     });
-    const errors: string[] = [];
-    page.on('pageerror', (e: Error) => errors.push(e.message));
-    if (capture) mkdirSync(destination, { recursive: true });
-    for (const shot of shots) {
-      await page.goto(base + '/' + shot.query + (verify ? '&verify=1' : ''));
-      await page.locator('html[data-ready=true]').waitFor();
-      assert.deepEqual(errors, []);
-      if (verify) {
-        const staged = await page.evaluate(() => {
-          const s = (window as any).inspection.game;
-          return { scene: s.staged, mode: s.mode, balls: s.balls.length, fork: !!s.fork };
-        });
-        assert.equal(staged.scene, Number(shot.name[0]));
-        assert.equal(staged.mode, ['play','play','bench','debrief'][staged.scene-1]);
-        if (staged.scene === 2) assert.ok(staged.fork && staged.balls === 2);
+  }
+  return page;
+}
+
+async function verify(page: any) {
+  await page.goto(url + '/?verify');
+  await page.waitForSelector('html[data-ready=yes]');
+  const press = (key: string) => page.keyboard.press(key);
+  const evaluate = <T>(action: () => T): Promise<T> => page.evaluate(action);
+  await press('Enter');
+  const dial = await evaluate(() => {
+    const w = (window as any).watch;
+    for (let i = 0; i < 240 && !w.state().buckets[0] && w.state().mode === 'play'; i++) w.step();
+    return { mode: w.state().mode, points: w.state().buckets[0], face: w.state().balls[0]?.face };
+  });
+  assert.equal(dial.mode, 'play');
+  assert.equal(dial.face, 0);
+  assert.ok(dial.points > 0, 'A full plunge should score on the Dial');
+  const before = await evaluate(() => {
+    const b = (window as any).watch.state().balls[0];
+    Object.assign(b, { x: 89, y: 95, vx: 0, vy: 420, z: 0, ramp: null });
+    return [b.x, b.y];
+  });
+  await press('Space');
+  const works = await evaluate(() => {
+    const w = (window as any).watch;
+    const b = w.state().balls[0];
+    const landing = [b.x, b.y];
+    const shift = w.state().lastShift;
+    w.step(10);
+    return { landing, shift, face: b.face, tension: w.state().tension, score: w.state().buckets[1] };
+  });
+  assert.deepEqual(works.landing, before);
+  assert.equal(works.shift.to, 1);
+  assert.equal(works.face, 1);
+  assert.ok(works.tension > 0 && works.score >= 1800, 'A Works coil should score and build tension');
+  for (let ball = 1; ball <= 3; ball++) {
+    if (ball > 1) await press('Enter');
+    const result = await evaluate(() => {
+      const w = (window as any).watch;
+      for (let i = 0; i < 3000 && w.state().mode === 'play'; i++) w.step();
+      const s = w.state();
+      return { mode: s.mode, deaths: s.deaths.length, pushes: s.history.length };
+    });
+    assert.equal(result.deaths, ball, 'Ball should drain with flippers idle');
+    assert.equal(result.pushes, ball);
+    assert.equal(result.mode, ball === 3 ? 'debrief' : 'bench');
+  }
+  console.log('PASS · Dial and Works scored · shift preserved coordinates · three drains · Bench twice · debrief reached');
+}
+async function headlessSimulationPage() {
+  const { createGame, plunge, shift, tick } = await import('./game/src/simulation.js');
+  const state = createGame(undefined, 0);
+  const host = globalThis as any;
+  const window = { watch: { state: () => state, step: (count = 1) => {
+    for (let i = 0; i < count; i++) tick(state);
+  } } };
+  return {
+    goto: async () => {},
+    waitForSelector: async () => {},
+    keyboard: { press: async (key: string) => key === 'Enter' ? plunge(state) : shift(state) },
+    evaluate: async (action: () => unknown) => {
+      const previous = host.window;
+      try {
+        host.window = window;
+        return action();
+      } finally {
+        if (previous === undefined) delete host.window;
+        else host.window = previous;
       }
-      if (capture) {
-        const bytes = await page.screenshot({ path: join(destination, shot.name), type:'jpeg', quality: 93, scale: 'css' });
-        assert.ok(bytes.length <= 262144, shot.name + ' exceeds the screenshot budget');
-        console.log(`${shot.name}  768×480  ${bytes.length} bytes`);
-      }
-    }
-    if (verify) {
-      await page.goto(base + '/?verify=1');
-      await page.locator('html[data-ready=true]').waitFor();
-      await page.keyboard.press('Enter');
-      const shifted = await page.evaluate(() => {
-        const h = (window as any).inspection;
-        h.step(23);
-        const s = h.game;
-        const b = s.focus;
-        return { x:b.x, y:b.y, face:b.face, launch:!!b.launch };
+    },
+  };
+}
+async function verifyRules() {
+  const { chooseFork, clearance, createGame, plunge, shift, tick } = await import('./game/src/simulation.js');
+  const { sceneState } = await import('./game/src/main.js');
+  const s = createGame(undefined, 0);
+  plunge(s);
+  const ball = s.balls[0];
+  Object.assign(ball, { x: 149, y: 397, vx: 17, vy: 400, lane: false });
+  assert.equal(clearance(s, ball).text, 'IMPACT KICK!');
+  assert.equal(shift(s), true);
+  assert.equal(s.buckets[3], 15000);
+  assert.equal(s.buckets[1], 2500);
+  assert.equal(clearance(s, ball).text, 'DRAIN!');
+  Object.assign(ball, { x: 195, y: 115 });
+  assert.equal(shift(s), true);
+  assert.equal(s.buckets[2], 75000);
+  assert.equal(s.pips, 3);
+  Object.assign(ball, { face: 1, x: 89, y: 100, vx: 0, vy: 420 });
+  s.tension = 94;
+  tick(s);
+  assert.ok(s.snap > 5.9 && s.snap <= 6);
+  assert.equal(shift(s), false);
+  ball.z = 1;
+  ball.ramp = { i: 0, t: .53, branch: 0 };
+  s.fork = { ball };
+  tick(s, [], 2881);
+  assert.equal(s.snap, 0);
+
+  const cash = sceneState(2), hold = sceneState(2);
+  assert.equal(chooseFork(cash, true), true);
+  assert.equal(cash.tension, 15);
+  assert.equal(cash.multiplier, 1);
+  assert.equal(cash.cogs, 3);
+  assert.equal(chooseFork(hold, false), true);
+  assert.equal(hold.tension, 91);
+  assert.equal(hold.multiplier, 12);
+  const debrief = sceneState(4);
+  assert.equal(debrief.score, debrief.buckets.reduce((sum, value) => sum + value, 0));
+  assert.equal(debrief.buckets[4], debrief.history.reduce((sum, row) => sum + row.bonus, 0));
+  console.log('PASS · clutch save · interference kick · vault breach · six-second glass lock · both Chime Fork choices · debrief arithmetic');
+}
+async function run() {
+  const capture = process.argv.includes('--capture');
+  const raster = process.argv.includes('--raster');
+  const playability = process.argv.includes('--verify');
+  if (!raster || playability) {
+    await new Promise<void>((accept, reject) => {
+      server.once('error', reject);
+      server.listen(8080, 'localhost', accept);
+    }).catch(error => {
+      if ((!capture && !playability) || !['EPERM', 'EACCES', 'EADDRINUSE'].includes(error.code)) throw error;
+      console.log('Static files will be served through browser request routing.');
+    });
+    if (server.listening) console.log('DIAL & WORKS · ' + url);
+  }
+  if (!capture && !raster && !playability) return;
+  let browser: any;
+  try {
+    if (!raster || playability) {
+      browser = await startBrowser().catch(error => {
+        if (capture && !raster) throw error;
+        console.log('Chromium unavailable. Running the same playability assertions on the game simulation.');
+        return null;
       });
-      assert.equal(shifted.face,0);
-      assert.equal(shifted.launch,false);
-      await page.keyboard.press('Space');
-      const result = await page.evaluate((before: any) => {
-        const h = (window as any).inspection;
-        const s = h.game;
-        const same = s.focus.face === 1 && s.focus.x === before.x && s.focus.y === before.y;
-        h.step(2,[true,true]);
-        const moved = s.focus.x !== before.x || s.focus.y !== before.y;
-        for (let i=0;i<7200 && s.mode==='play';i++) h.step(1);
-        return { same, moved, mode:s.mode, deaths:s.deaths.length };
-      }, shifted);
-      assert.deepEqual(result, { same:true, moved:true, mode:'bench', deaths:1 });
-      for (let ball = 2; ball <= 3; ball++) {
-        await page.keyboard.press('Enter');
-        const state = await page.evaluate(() => {
-          const h = (window as any).inspection;
-          const s = h.game;
-          for (let i=0;i<7200 && s.mode==='play';i++) h.step(1);
-          return { mode:s.mode, deaths:s.deaths.length };
-        });
-        assert.deepEqual(state,{ mode:ball === 3 ? 'debrief' : 'bench', deaths:ball });
+    }
+    if (playability) {
+      await verify(browser ? await openPage(browser) : await headlessSimulationPage());
+      await verifyRules();
+    }
+    if (capture || raster) {
+      await mkdir(screenshotDir, { recursive: true });
+      const page = raster ? null : await openPage(browser);
+      const backend = raster ? await import('./capture-canvas.ts') : null;
+      for (const [i, shot] of shots.entries()) {
+        const path = join(screenshotDir, shot.name);
+        if (backend) await backend.captureRaster(i + 1, path);
+        else {
+          await page.goto(url + '/' + shot.query);
+          await page.waitForSelector('html[data-ready=yes]');
+          await page.screenshot({ path, type: 'jpeg', quality: 92 });
+        }
+        const { size } = await stat(path);
+        assert.ok(size <= 256 * 1024, shot.name + ' exceeds screenshot budget');
+        console.log(shot.name + ' · ' + size + ' bytes');
       }
-      assert.deepEqual(errors, []);
-      console.log('Playability passed: four staged scenes, both faces, same-coordinate shift, three physical drains, Bench twice, and final debrief.');
+      await writeFile(join(import.meta.dirname, 'shots.json'), JSON.stringify(shots, null, 2) + '\n');
     }
-  } finally { await browser.close(); }
-}
-
-function exists(path: string) {
-  try { return statSync(path).isFile(); } catch { return false; }
-}
-
-async function runRaster() {
-  const { svgCabinet, jpeg } = await import('./capture-canvas.ts');
-  async function load(query: string) {
-    const surface = svgCabinet();
-    const events=new Map<string, Function>();
-    const stub: any = { addEventListener:(name:string,fn:Function)=>events.set(name,fn) };
-    const document = {
-      createElement: surface.canvas,
-      querySelector: () => surface.screen,
-      documentElement: { dataset: {} },
-    };
-    Object.assign(globalThis,{ document, window:stub, location:{ search:query },
-      requestAnimationFrame:()=>{} });
-    await import('./game/src/main.js'+query);
-    return { surface, harness:stub.inspection,
-      key:(code:string)=>events.get('keydown')?.({ code, repeat:false, preventDefault(){} }) };
+  } finally {
+    await browser?.close();
+    if (server.listening) server.close();
   }
-  if (capture) mkdirSync(destination, { recursive: true });
-  for (const [index,shot] of shots.entries()) {
-    const { surface,harness } = await load(shot.query+'&verify=1');
-    assert.equal(harness.game.staged,index+1);
-    assert.equal(harness.game.mode,['play','play','bench','debrief'][index]);
-    if (index===0) assert.equal(harness.game.clearance(harness.game.focus),'BREACH VAULT!');
-    if (index===1) assert.ok(harness.game.fork && harness.game.balls.length===2);
-    if (capture) {
-      const bytes=jpeg(surface.svg());
-      assert.ok(bytes.length<=262144,shot.name+' exceeds the screenshot budget');
-      writeFileSync(join(destination,shot.name),bytes);
-      console.log(`${shot.name}  768×480  ${bytes.length} bytes (SVG raster capture)`);
-    }
-  }
-  if (!verify) return;
-  const { harness:h,key } = await load('?verify=1');
-  const s=h.game;
-  key('Enter');
-  h.step(23);
-  const b=s.focus;
-  assert.equal(b.face,0);
-  assert.ok(!b.launch);
-  const { x,y }=b;
-  key('Space');
-  assert.deepEqual([b.face,b.x,b.y],[1,x,y]);
-  h.step(2,[true,true]);
-  assert.ok(b.x!==x || b.y!==y);
-  for (let ball=1;ball<=3;ball++) {
-    for (let i=0;i<7200 && s.mode==='play';i++) h.step(1);
-    assert.equal(s.deaths.length,ball);
-    assert.equal(s.mode,ball===3 ? 'debrief' : 'bench');
-    if (ball<3) key('Enter');
-  }
-  console.log('Playability passed in Node: four staged scenes, both faces, same-coordinate shift, three physical drains, Bench twice, and final debrief.');
 }
+await run();

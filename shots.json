@@ -2,21 +2,21 @@
   {
     "name": "1-glass-save.jpg",
     "query": "?scene=1",
-    "title": "Through-Glass Save and Vault Breach"
+    "caption": "Through-Glass Save & Vault Breach"
   },
   {
     "name": "2-chime-fork.jpg",
     "query": "?scene=2",
-    "title": "Twin-Phase Multiball & the Chime Fork"
+    "caption": "Twin-Phase Multiball & the Chime Fork"
   },
   {
     "name": "3-watchmakers-bench.jpg",
     "query": "?scene=3",
-    "title": "The Watchmaker's Bench"
+    "caption": "The Watchmaker’s Bench"
   },
   {
     "name": "4-post-mortem.jpg",
     "query": "?scene=4",
-    "title": "Horological Post-Mortem"
+    "caption": "Horological Post-Mortem"
   }
 ]
