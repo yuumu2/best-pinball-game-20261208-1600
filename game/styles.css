@@ -1,0 +1,7 @@
+:root { color-scheme: dark; background: #110e13; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; overflow: hidden; }
+main { width: min(100vw, 160dvh); }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; touch-action: none; }
+canvas:focus { outline: none; }
+canvas:focus-visible { outline: 1px solid #c19464; outline-offset: -1px; }
