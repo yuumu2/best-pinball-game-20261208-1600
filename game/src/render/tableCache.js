@@ -40,6 +40,11 @@ export function frame(g, x, y, w, h, fill, edge = '#957347') {
   rect(g, x, y, w, h, edge);
   rect(g, x + 1, y + 1, w - 2, h - 2, fill);
 }
+export function labelPill(g, str, x, y, dark) {
+  const w = str.length * 4.6 + 14;
+  frame(g, x - w / 2, y - 6.5, w, 13, dark ? '#141927' : '#f7ecd2', '#8a6a44');
+  text(g, str, x, y + 3, 8, dark ? '#ecd4a8' : '#33465d', 'center');
+}
 export function walnut(g, x, y, w, h) {
   rect(g, x, y, w, h, gradient(g, x, y, x + w, y, ['#271714', '#503024', '#271814', '#3e241d']));
   for (let i = 0; i < w / 1.8; i++) {
@@ -136,6 +141,7 @@ export function drawTable(g, face, state) {
     line(g, path, dark ? '#816057' : '#93adb7', 7);
     line(g, path, dark ? '#f7c38e' : '#f8fff0', 1);
   }
+  for (const [x, y, r] of coils[face]) dot(g, x, y, r + 6, dark ? '#ff9a5c22' : '#ffd9772e');
   for (const [x, y, r] of coils[face]) mechanism(g, x, y, r, dark);
   for (const [i, [x, y, bx, by]] of slings.entries()) {
     line(g, [[x, y], [bx, by], [x + (i ? -4 : 4), by - 7], [x, y]], dark ? '#c58b65' : '#6b7d93', 3);
@@ -144,17 +150,17 @@ export function drawTable(g, face, state) {
   if (posts[face]) mechanism(g, ...posts[face], true);
   if (dark) {
     dot(g, ...wheel, '#352d32', '#d39569', 2);
-    text(g, 'ESCAPEMENT', wheel[0], wheel[1] + 29, 8, ink, 'center');
+    labelPill(g, 'ESCAPEMENT', wheel[0], wheel[1] + 29, dark);
   } else {
     for (const [i, [x, y]] of targets.entries()) text(g, numerals[i], x, y - 10, 11, ink, 'center', true);
   }
   dot(g, ...vault, 21, dark ? '#222d2f' : '#544736', '#b88a5c', 2);
   dot(g, ...vault, 15, null, '#e2b879');
-  text(g, dark ? 'BYPASS POCKET' : 'MOONPHASE VAULT', vault[0] + 16, vault[1] + 30, 8, ink, 'center');
-  text(g, dark ? 'MAINSPRING SPIRAL' : 'CHIME WIREFORM', 113, 317, 8.2, ink, 'center');
-  text(g, dark ? 'OIL SUMP' : 'OUTLANE', 22, 393, 7, ink, 'center');
+  labelPill(g, dark ? 'BYPASS POCKET' : 'MOONPHASE VAULT', vault[0], vault[1] + 34, dark);
+  labelPill(g, dark ? 'MAINSPRING SPIRAL' : 'CHIME WIREFORM', 113, 317, dark);
+  labelPill(g, dark ? 'OIL SUMP' : 'OUTLANE', 62, 370, dark);
   text(g, dark ? 'BALANCE-STAFF SAVE POST' : 'CENTRE ESCAPE DRAIN', 150, 441, 8, dark ? '#ecd4a8' : '#62495a', 'center');
-  text(g, 'PLUNGER', 279, 447, 7, ink, 'center');
+  text(g, 'PLUNGER', 272, 447, 7, ink, 'center');
 }
 export function makeCache(factory) {
   const layers = new Map();

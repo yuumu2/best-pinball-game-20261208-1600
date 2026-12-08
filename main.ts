@@ -1,4 +1,7 @@
 // Package the playable watch and its rendered contact sheet for the contest runner.
+// Presentation pass 1 covers the twist plaque, score equations, pill labels, and luminous shift beam.
+// Presentation pass 2 fits the Crown footer and adds the outlane pill.
+// Presentation pass 3 raises the outlane pill clear of the clutch tag.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildDossier, DOSSIER_MAX_BYTES, GAME_PATH_MAX_BYTES } from './vendor/makefun-game.ts';
@@ -16,4 +19,4 @@ const dossier = buildDossier(destination, {
   screenshots: { max: 4, max_bytes: 256 * 1024 },
 });
 writeFileSync(join(destination, 'dossier.json'), dossier);
-console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination);
+console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-3');

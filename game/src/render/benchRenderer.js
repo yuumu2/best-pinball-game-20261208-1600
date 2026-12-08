@@ -46,6 +46,7 @@ export function renderBench(g, s, cached) {
     if (i === s.threat) rect(g, 43, 279 + i * 16, 262, 14, '#523827');
     text(g, (i === s.threat ? '▸  ' : '    ') + threat, 51, 290 + i * 16, 8.5, i === s.threat ? palette.amber : '#c6ab91');
   }
+  text(g, 'WIDE DRAINS · SHUTTER SHUT 8s · SNAP LOCKS THE GLASS', 51, 334, 7, '#a98f76');
   for (const [i, goal] of (s.previousContract ?? s.contract).entries()) {
     text(g, goal.label, 225, 148 + i * 37, 7.8, '#d6bba3');
     text(g, goal.count + ' / ' + goal.goal, 225, 164 + i * 37, 12, '#f5ddb1', 'left', true);
@@ -72,5 +73,6 @@ export function renderBench(g, s, cached) {
     text(g, r.math, x - (i === 2 ? 7 : 0), 424, 8.15, '#e0ccba', 'center');
   }
   text(g, '1–3 DRAFT  ·  ← → SET BEAT', 45, 443, 8, '#c5aa96');
+  text(g, '2 FACES · 6 BUMPERS · 4 TARGETS · 3 RAMPS · 6 MODS · 480Hz PHYSICS', 384, 443, 8, '#d6ad79', 'center');
   text(g, 'ENTER  /  PLUNGE', 721, 443, 9, '#ffd694', 'right');
 }

@@ -5,6 +5,7 @@ import { format } from '../scoring.js';
 import { dot, drawTable, frame, gear, gradient, line, rect, text } from './tableCache.js';
 
 function ballImage(g, x, y, z) {
+  dot(g, x, y, 13, '#bfefff2e');
   dot(g, x + (z ? 8 : 3), y + (z ? 9 : 3), 8.5, '#110f285d');
   dot(g, x, y, 7.5, gradient(g, x - 4, y - 6, x + 6, y + 7, ['#ffffff', '#d6e6ea', '#6f859b', '#253347']), '#e5edf4', .65);
   dot(g, x - 2.4, y - 2.8, 2, '#ffffff');
@@ -64,11 +65,15 @@ export function renderPlayfield(g, s, cached) {
   if (s.tether?.time > 0 || s.scene === 1) {
     const t = s.tether;
     const a = offsets[t.from] + t.x, b = offsets[t.to] + t.x, y = t.y + 8;
-    g.setLineDash([3, 6]);
     const height = s.scene === 1 ? 72 : 47;
     const points = Array.from({ length: 51 }, (_, i) => [a + (b - a) * i / 50, y - height * Math.sin(i / 50 * Math.PI)]);
-    line(g, points, '#64f5ffbd', 1.5);
-    g.setLineDash([]);
+    line(g, points, '#64f5ff38', 7);
+    line(g, points, '#64f5ffcc', 3);
+    line(g, points, '#ffffff', 1.2);
+    dot(g, a, y, 10, null, '#64f5ff', 1.4);
+    dot(g, b, y, 10, null, '#66f3ae', 1.4);
+    dot(g, a, y, 3.5, '#64f5ff');
+    dot(g, b, y, 3.5, '#66f3ae');
   }
   if (active && s.mode === 'play') {
     g.save();
@@ -86,16 +91,26 @@ export function renderPlayfield(g, s, cached) {
   }
   if (s.fork) {
     const cash = s.scene === 2 ? 195000 : s.tension * 500 * s.multiplier * s.regulator.score;
-    frame(g, 29, 253, 258, 108, '#222134', '#e0b478');
+    frame(g, 29, 253, 258, 124, '#222134', '#e0b478');
     text(g, 'Bell-Gate Fork', 158, 278, 23, '#ffebc5', 'center', true);
     frame(g, 39, 287, 238, 28, '#3d3228', '#9b784d');
     text(g, '1  CASH SPRING +' + format(cash) + '  (RESET ×1)', 158, 305, 10, '#ffe2a4', 'center');
     frame(g, 39, 321, 238, 27, '#3c2c2c', '#a86c4b');
     text(g, '2  HOLD WIND ×' + (s.scene === 2 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))) + '  (SNAP RISK!)', 158, 338, 10, palette.amber, 'center');
+    text(g, 'CASH = TENSION × 500 × MULTIPLIER', 158, 368, 8, '#9fd8c0', 'center');
+  }
+  if (s.scene === 1) {
+    frame(g, 29, 238, 258, 92, '#141927', '#64f5ff');
+    text(g, 'THROUGH-GLASS SHIFT', 158, 264, 20, palette.cyan, 'center', true);
+    text(g, 'SPACE PUNCHES THE BALL THROUGH THE GLASS', 158, 286, 9.5, '#eafcff', 'center');
+    text(g, 'SAME (x, y) — STRAIGHT TO THE OTHER FACE', 158, 302, 9.5, '#eafcff', 'center');
+    text(g, "THIS FACE'S DRAIN IS THE OTHER FACE'S SAVE POST", 158, 318, 8.5, palette.amber, 'center');
   }
   if (s.mode === 'ready') {
-    frame(g, 33, 247, 247, 67, '#222134', '#b89457');
+    frame(g, 33, 247, 247, 92, '#222134', '#b89457');
     text(g, 'Wind the watch', 156, 273, 22, '#ffeac3', 'center', true);
     text(g, 'ENTER OR CLICK TO PLUNGE', 156, 296, 10, '#e7c288', 'center');
+    text(g, 'SPACE = THROUGH-GLASS SHIFT', 156, 316, 9, palette.cyan, 'center');
+    text(g, 'SAME (x, y) · DRAIN HERE = SAVE POST THERE', 156, 330, 8, '#eafcff', 'center');
   }
 }

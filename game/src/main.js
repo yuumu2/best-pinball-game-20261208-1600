@@ -10,6 +10,7 @@ import { renderSpine } from './render/spineRenderer.js';
 import { makeCache, rect } from './render/tableCache.js';
 
 const onTable = (face, x, y, vx = 0, vy = 0) => ({ face, x, y, vx, vy, z: 0, lane: false });
+// Check staged award values against the simulation's award formulas.
 export function sceneState(id) {
   const s = createGame();
   s.scene = id;
@@ -17,7 +18,7 @@ export function sceneState(id) {
     Object.assign(s, { mode: 'play', score: 482900, tension: 78, multiplier: 6, pips: 3, cogs: 2, number: 2 });
     s.balls = [onTable(1, 195, 115)];
     s.tether = { from: 1, to: 0, x: 195, y: 115, time: 1 };
-    s.effects = [{ face: 0, x: 149, y: 413, title: 'CLUTCH SAVE +15,000', kind: 'cyan', time: 1.4 }];
+    s.effects = [{ face: 0, x: 149, y: 413, title: 'CLUTCH SAVE 15,000 ×6 = 90,000', kind: 'cyan', time: 1.4 }];
   } else if (id === 2) {
     Object.assign(s, { mode: 'play', score: 691400, tension: 91, multiplier: 10, pips: 2, cogs: 1, limit: 4, number: 3, mods: [0], multiball: true });
     const ball = { ...onTable(0, 125, 66), z: 1, ramp: { i: 0, t: .53, branch: 0 } };

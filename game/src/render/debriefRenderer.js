@@ -11,9 +11,11 @@ export function renderDebrief(g, s, cached) {
   const ink = '#f6ddba';
   frame(g, 31, 98, 277, 192, '#302631', '#95734f');
   text(g, 'Score Arithmetic', 45, 122, 16, ink, 'left', true);
+  const maxBucket = Math.max(...s.buckets);
   for (const [i, bucket] of buckets.entries()) {
     const y = 148 + i * 22;
     if (i % 2 === 0) rect(g, 42, y - 13, 254, 18, '#392d37');
+    if (maxBucket > 0) rect(g, 48, y + 5, 200 * s.buckets[i] / maxBucket, 3, '#c89964aa');
     text(g, bucket, 48, y, 10, '#e6c9b0');
     text(g, '+ ' + format(s.buckets[i]), 290, y, 11, ink, 'right', true);
   }
