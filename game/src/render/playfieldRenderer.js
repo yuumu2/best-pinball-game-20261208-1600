@@ -91,13 +91,13 @@ export function renderPlayfield(g, s, cached) {
   }
   if (s.fork) {
     const cash = s.scene === 2 ? 195000 : s.tension * 500 * s.multiplier * s.regulator.score;
-    frame(g, 29, 253, 258, 124, '#222134', '#e0b478');
-    text(g, 'Bell-Gate Fork', 158, 278, 23, '#ffebc5', 'center', true);
-    frame(g, 39, 287, 238, 28, '#3d3228', '#9b784d');
-    text(g, '1  CASH SPRING +' + format(cash) + '  (RESET ×1)', 158, 305, 10, '#ffe2a4', 'center');
-    frame(g, 39, 321, 238, 27, '#3c2c2c', '#a86c4b');
-    text(g, '2  HOLD WIND ×' + (s.scene === 2 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))) + '  (SNAP RISK!)', 158, 338, 10, palette.amber, 'center');
-    text(g, 'CASH = TENSION × 500 × MULTIPLIER', 158, 368, 8, '#9fd8c0', 'center');
+    frame(g, 29, 237, 258, 124, '#222134', '#e0b478');
+    text(g, 'Bell-Gate Fork', 158, 262, 23, '#ffebc5', 'center', true);
+    frame(g, 39, 271, 238, 28, '#3d3228', '#9b784d');
+    text(g, '1  CASH SPRING +' + format(cash) + '  (RESET ×1)', 158, 289, 10, '#ffe2a4', 'center');
+    frame(g, 39, 305, 238, 27, '#3c2c2c', '#a86c4b');
+    text(g, '2  HOLD WIND ×' + (s.scene === 2 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))) + '  (SNAP RISK!)', 158, 322, 10, palette.amber, 'center');
+    text(g, 'CASH = TENSION × 500 × MULTIPLIER', 158, 352, 8, '#9fd8c0', 'center');
   }
   if (s.scene === 1) {
     frame(g, 29, 238, 258, 92, '#141927', '#64f5ff');
