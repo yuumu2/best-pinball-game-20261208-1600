@@ -24,7 +24,7 @@ export function sceneState(id) {
     const ball = { ...onTable(0, 125, 66), z: 1, ramp: { i: 0, t: .53, branch: 0 } };
     s.balls = [ball, onTable(1, 252, 227, 430, -245)];
     s.fork = { ball };
-    s.effects = [{ face: 1, x: 220, y: 220, title: '+28,000 COIL SURGE', kind: 'gold', time: 1.4 }];
+    s.effects = [{ face: 1, x: 220, y: 220, title: 'COIL 1,800 · +10 TENSION', kind: 'gold', time: 1.4 }];
   } else if (id === 3) {
     Object.assign(s, { mode: 'bench', number: 2, threat: 1, cogs: 5, regulatorIndex: 2, regulator: regulators[2] });
     s.previousContract = commission(0, 1);

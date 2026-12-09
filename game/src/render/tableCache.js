@@ -152,7 +152,10 @@ export function drawTable(g, face, state) {
     dot(g, ...wheel, '#352d32', '#d39569', 2);
     labelPill(g, 'ESCAPEMENT', wheel[0], wheel[1] + 29, dark);
   } else {
-    for (const [i, [x, y]] of targets.entries()) text(g, numerals[i], x, y - 10, 11, ink, 'center', true);
+    for (const [i, [x, y]] of targets.entries()) {
+      frame(g, x - 12, y - 23, 24, 16, '#f7ecd2', '#8a6a44');
+      text(g, numerals[i], x, y - 10, 11, ink, 'center', true);
+    }
   }
   dot(g, ...vault, 21, dark ? '#222d2f' : '#544736', '#b88a5c', 2);
   dot(g, ...vault, 15, null, '#e2b879');

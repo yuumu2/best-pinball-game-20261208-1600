@@ -3,6 +3,7 @@
 // Presentation pass 2 fits the Crown footer and adds the outlane pill.
 // Presentation pass 3 raises the outlane pill clear of the clutch tag.
 // Presentation pass 4 lifts the Chime Fork card clear of the outlane pill.
+// Presentation pass 5 fixes the coil tag to its true value, pills the Roman numerals, and adds the debrief census.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildDossier, DOSSIER_MAX_BYTES, GAME_PATH_MAX_BYTES } from './vendor/makefun-game.ts';
@@ -20,4 +21,4 @@ const dossier = buildDossier(destination, {
   screenshots: { max: 4, max_bytes: 256 * 1024 },
 });
 writeFileSync(join(destination, 'dossier.json'), dossier);
-console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-4');
+console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-5');

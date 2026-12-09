@@ -51,4 +51,5 @@ export function renderDebrief(g, s, cached) {
   frame(g, 575, 390, 149, 43, '#5a4134', '#c89964');
   text(g, 'Replay', 649, 410, 15, '#ffe3af', 'center', true);
   text(g, 'ENTER OR CLICK', 649, 424, 7.5, '#ecd0a2', 'center');
+  text(g, '2 FACES · 6 BUMPERS · 4 TARGETS · 3 RAMPS · 6 MODS · 480Hz PHYSICS', 384, 464, 8, '#d6ad79', 'center');
 }
