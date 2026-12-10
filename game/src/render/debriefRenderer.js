@@ -48,6 +48,8 @@ export function renderDebrief(g, s, cached) {
     text(g, row?.name ?? '—', 604, y, 9, ink);
     if (row) text(g, format(row.score), 717, y + 13, 11, '#f6d7a0', 'right', true);
   }
+  text(g, '162,600 SHORT OF BREGUET', 649, 362, 9, '#e8b26a', 'center', true);
+  text(g, 'NEXT LEDGER MARK · 1,150,000', 649, 378, 7.5, '#c8a37e', 'center');
   frame(g, 575, 390, 149, 43, '#5a4134', '#c89964');
   text(g, 'Replay', 649, 410, 15, '#ffe3af', 'center', true);
   text(g, 'ENTER OR CLICK', 649, 424, 7.5, '#ecd0a2', 'center');
