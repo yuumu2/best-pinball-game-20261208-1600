@@ -16,9 +16,9 @@ export function sceneState(id) {
   s.scene = id;
   if (id === 1) {
     Object.assign(s, { mode: 'play', score: 482900, tension: 91, multiplier: 10, pips: 3, cogs: 2, number: 2 });
-    s.balls = [onTable(1, 195, 115)];
-    s.tether = { from: 1, to: 0, x: 195, y: 115, time: 1 };
-    s.effects = [{ face: 0, x: 149, y: 413, title: 'CLUTCH SAVE 15,000 ×10 = 150,000', kind: 'cyan', time: 1.4 }];
+    s.balls = [onTable(0, 149, 400, 0, 520)];
+    s.tether = { from: 0, to: 1, x: 149, y: 400, time: 1 };
+    s.effects = [{ face: 0, x: 149, y: 361, title: 'GLASS SAVE! 15,000 ×10 = 150,000', kind: 'cyan', time: 1.4 }];
   } else if (id === 2) {
     Object.assign(s, { mode: 'play', score: 691400, tension: 91, multiplier: 10, pips: 2, cogs: 1, limit: 4, number: 3, mods: [0], multiball: true });
     const ball = { ...onTable(0, 125, 66), z: 1, ramp: { i: 0, t: .53, branch: 0 } };
@@ -27,6 +27,8 @@ export function sceneState(id) {
     s.effects = [{ face: 1, x: 220, y: 220, title: 'COIL 1,800 · +10 TENSION', kind: 'gold', time: 1.4 }];
   } else if (id === 3) {
     Object.assign(s, { mode: 'bench', number: 2, threat: 1, cogs: 5, regulatorIndex: 2, regulator: regulators[2] });
+    s.liveBackdrop = true;
+    s.backdropBalls = [onTable(1, 34, 52, -120, 180)];
     s.previousContract = commission(0, 1);
     s.previousContract.forEach((row, i) => { row.count = Math.max(0, row.goal - i); });
   } else if (id === 4) {
@@ -46,6 +48,8 @@ export function sceneState(id) {
       ],
       ledger: [...s.ledger, { name: 'Your service', score: 987400, current: true }, { name: 'Graham', score: 185000 }].sort((a, b) => b.score - a.score),
     });
+    s.liveBackdrop = true;
+    s.backdropBalls = [onTable(1, 34, 52, 160, 140)];
   }
   return s;
 }

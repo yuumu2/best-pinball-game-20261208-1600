@@ -4,7 +4,7 @@ import { clearance } from '../simulation.js';
 import { format } from '../scoring.js';
 import { dot, drawTable, frame, gear, gradient, line, rect, text } from './tableCache.js';
 
-function ballImage(g, x, y, z) {
+export function ballImage(g, x, y, z) {
   dot(g, x, y, 13, '#bfefff2e');
   dot(g, x + (z ? 8 : 3), y + (z ? 9 : 3), 8.5, '#110f285d');
   dot(g, x, y, 7.5, gradient(g, x - 4, y - 6, x + 6, y + 7, ['#ffffff', '#d6e6ea', '#6f859b', '#253347']), '#e5edf4', .65);
@@ -111,7 +111,7 @@ export function renderPlayfield(g, s, cached) {
     dot(g, x, y, 5, null, color);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(g, [[x + dx * 8, y + dy * 8], [x + dx * 16, y + dy * 16]], color);
     const command = s.snap ? 'LOCKED · ' : s.pips >= (s.balls.length > 1 ? 2 : 1) ? 'SPACE → ' : 'DRY · ';
-    tag(g, command + title, x, Math.min(448, y + 33), color);
+    tag(g, command + title, x, s.scene === 1 ? y - 40 : Math.min(448, y + 33), color);
     g.restore();
   }
   if (s.fork) {
@@ -124,13 +124,6 @@ export function renderPlayfield(g, s, cached) {
     frame(g, 39, 305, 238, 27, '#3c2c2c', '#a86c4b');
     text(g, '2  HOLD WIND ×' + (s.scene === 2 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))) + '  (SNAP RISK!)', 158, 322, 10, palette.amber, 'center');
     text(g, 'CASH = TENSION × 500 × MULTIPLIER', 158, 352, 8, '#9fd8c0', 'center');
-  }
-  if (s.scene === 1) {
-    frame(g, 29, 238, 258, 92, '#141927', '#64f5ff');
-    text(g, 'THROUGH-GLASS SHIFT', 158, 264, 20, palette.cyan, 'center', true);
-    text(g, 'SPACE PUNCHES THE BALL THROUGH THE GLASS', 158, 286, 9.5, '#eafcff', 'center');
-    text(g, 'SAME (x, y) — STRAIGHT TO THE OTHER FACE', 158, 302, 9.5, '#eafcff', 'center');
-    text(g, "THIS FACE'S DRAIN IS THE OTHER FACE'S SAVE POST", 158, 318, 8.5, palette.amber, 'center');
   }
   if (s.mode === 'ready') {
     frame(g, 33, 247, 247, 92, '#222134', '#b89457');
