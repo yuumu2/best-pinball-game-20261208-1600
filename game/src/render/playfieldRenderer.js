@@ -90,7 +90,8 @@ export function renderPlayfield(g, s, cached) {
     g.restore();
   }
   if (s.fork) {
-    const cash = s.scene === 2 ? 195000 : s.tension * 500 * s.multiplier * s.regulator.score;
+    // Cash Spring always pays the printed formula: tension x 500 x multiplier x regulator.
+    const cash = s.tension * 500 * s.multiplier * s.regulator.score;
     frame(g, 29, 237, 258, 124, '#222134', '#e0b478');
     text(g, 'Bell-Gate Fork', 158, 262, 23, '#ffebc5', 'center', true);
     frame(g, 39, 271, 238, 28, '#3d3228', '#9b784d');
