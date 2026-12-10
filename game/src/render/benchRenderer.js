@@ -23,6 +23,8 @@ export function liveBackdrop(g, s, cached) {
     g.restore();
   }
   rect(g, 0, 0, 768, 480, '#100c16a8');
+  rect(g, 0, 0, 768, 102, '#100c16');
+  line(g, [[0, 102], [768, 102]], '#c4935466', 1);
   line(g, [[8, 8], [760, 8], [760, 472], [8, 472], [8, 8]], '#c49354', 2);
 }
 export function schematic(g, face, x, y, scale, deaths = []) {

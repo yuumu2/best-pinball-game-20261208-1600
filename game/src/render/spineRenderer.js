@@ -50,6 +50,10 @@ export function renderSpine(g, s, cached) {
   text(g, caption, 384, 382, 6.8, '#c8a37e', 'center');
   text(g, 'BALL ' + s.number + ' / ' + s.limit + '  ·  ' + s.cogs + ' COG' + (s.cogs === 1 ? '' : 'S'), 384, 404, 9, '#efd4a5', 'center');
   for (const [i, id] of s.mods.slice(0, 3).entries()) text(g, mods[id].name, 384, 416 + i * 11, 8, '#eab77c', 'center');
+  if (s.scene === 1) {
+    text(g, 'TO BEAT BREGUET · 1,150,000', 384, 424, 8.5, palette.amber, 'center');
+    text(g, '667,100 TO GO', 384, 437, 7.5, '#c8a37e', 'center');
+  }
   if (s.notice?.time > 0 && !s.scene) {
     const color = palette[s.notice.kind] ?? palette.gold;
     frame(g, 317, 405, 134, 36, '#241c25', color);

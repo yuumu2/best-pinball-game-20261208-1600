@@ -79,9 +79,13 @@ export function renderPlayfield(g, s, cached) {
     const a = offsets[t.from] + t.x, b = offsets[t.to] + t.x, y = t.y + 8;
     const height = s.scene === 1 ? 72 : 47;
     const points = Array.from({ length: 51 }, (_, i) => [a + (b - a) * i / 50, y - height * Math.sin(i / 50 * Math.PI)]);
-    line(g, points, '#64f5ff38', 7);
-    line(g, points, '#64f5ffcc', 3);
-    line(g, points, '#ffffff', 1.2);
+    const segments = [points.filter(([x]) => x < 310), points.filter(([x]) => x > 458)];
+    for (const segment of segments) {
+      if (segment.length < 2) continue;
+      line(g, segment, '#64f5ff38', 7);
+      line(g, segment, '#64f5ffcc', 3);
+      line(g, segment, '#ffffff', 1.2);
+    }
     dot(g, a, y, 10, null, '#64f5ff', 1.4);
     dot(g, b, y, 10, null, '#66f3ae', 1.4);
     dot(g, a, y, 3.5, '#64f5ff');
