@@ -26,10 +26,11 @@ export function sceneState(id) {
     s.fork = { ball };
     s.effects = [{ face: 1, x: 220, y: 220, title: 'COIL 1,800 · +10 TENSION', kind: 'gold', time: 1.4 }];
   } else if (id === 3) {
-    Object.assign(s, { mode: 'bench', number: 2, threat: 1, cogs: 5, regulatorIndex: 2, regulator: regulators[2] });
+    Object.assign(s, { mode: 'bench', number: 4, limit: 4, threat: 0, cogs: 5, mods: [0], regulatorIndex: 1, regulator: regulators[1] });
     s.liveBackdrop = true;
     s.backdropBalls = [onTable(1, 34, 52, -120, 180)];
-    s.previousContract = commission(0, 1);
+    s.contract = commission(0, 4);
+    s.previousContract = commission(0, 3);
     s.previousContract.forEach((row, i) => { row.count = Math.max(0, row.goal - i); });
   } else if (id === 4) {
     Object.assign(s, {

@@ -10,6 +10,7 @@
 // Presentation pass 9 adds the lighting/materiality pass: glass sheen, specular jewels, comet trails, fracture rings, and score backlight.
 // Presentation pass 10 restages frame 1 as the real glass save (ball plunging into the Dial centre drain, tether to the Works save post at the same (x, y), prose plaque removed) and floats the Bench and Post-Mortem panels over the dimmed live twin tables.
 // Presentation pass 11 hides the tether beam behind the Crown spine, adds a title band over the Bench/Post-Mortem live backdrops, and adds the frame-1 chase line (TO BEAT BREGUET).
+// Presentation pass 12 restages the Bench as the interval before the extra ball (ball 4 of 4, Split-Crown already installed, Chronometer held), so the four frames read as one run with no contradictions.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildDossier, DOSSIER_MAX_BYTES, GAME_PATH_MAX_BYTES } from './vendor/makefun-game.ts';
@@ -27,4 +28,4 @@ const dossier = buildDossier(destination, {
   screenshots: { max: 4, max_bytes: 256 * 1024 },
 });
 writeFileSync(join(destination, 'dossier.json'), dossier);
-console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-11');
+console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-12');
