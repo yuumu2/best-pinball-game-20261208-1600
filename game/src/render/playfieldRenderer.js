@@ -9,6 +9,7 @@ function ballImage(g, x, y, z) {
   dot(g, x + (z ? 8 : 3), y + (z ? 9 : 3), 8.5, '#110f285d');
   dot(g, x, y, 7.5, gradient(g, x - 4, y - 6, x + 6, y + 7, ['#ffffff', '#d6e6ea', '#6f859b', '#253347']), '#e5edf4', .65);
   dot(g, x - 2.4, y - 2.8, 2, '#ffffff');
+  dot(g, x + 2.2, y - 3.4, 1.1, '#ffffff');
 }
 function tag(g, str, x, y, color) {
   const width = str.length * 5.8 + 14;
@@ -32,6 +33,7 @@ export function renderPlayfield(g, s, cached) {
       for (const [x, y, r] of coils[1]) {
         if (s.tension > 20) {
           g.globalAlpha = s.tension / 135;
+          dot(g, x, y, r + 9, '#ff8a4d2a');
           dot(g, x, y, r + 3, null, '#da8d65', 3);
           g.globalAlpha = 1;
         }
@@ -55,6 +57,16 @@ export function renderPlayfield(g, s, cached) {
     for (const ball of s.balls) {
       if (ball.face !== face) continue;
       if (s.balls.length > 1 && active === ball) dot(g, ball.x, ball.y, 12, null, palette.cyan, 1.15);
+      const vx = ball.vx || 0, vy = ball.vy || 0;
+      const speed = Math.hypot(vx, vy);
+      if (speed > 40) {
+        for (let i = 1; i <= 5; i++) {
+          const distance = i * 4.2;
+          g.globalAlpha = .16 - i * .024;
+          dot(g, ball.x - vx / speed * distance, ball.y - vy / speed * distance, 7.5 - i * .9, '#cfeeff');
+        }
+        g.globalAlpha = 1;
+      }
       ballImage(g, ball.x, ball.y, ball.z);
     }
     for (const fx of s.effects.filter(fx => fx.face === face)) {
@@ -74,6 +86,19 @@ export function renderPlayfield(g, s, cached) {
     dot(g, b, y, 10, null, '#66f3ae', 1.4);
     dot(g, a, y, 3.5, '#64f5ff');
     dot(g, b, y, 3.5, '#66f3ae');
+    for (const x of [a, b]) {
+      const ring = Array.from({ length: 14 }, (_, k) => {
+        const angle = k / 14 * 2 * Math.PI;
+        const radius = k % 2 ? 16.5 : 13;
+        return [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+      });
+      line(g, [...ring, ring[0]], '#9be9ff', 1.3);
+      for (let k = 0; k < 6; k++) {
+        const angle = k / 6 * 2 * Math.PI + .26;
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        line(g, [[x + 17 * dx, y + 17 * dy], [x + 21 * dx, y + 21 * dy]], '#9be9ff88', 1);
+      }
+    }
   }
   if (active && s.mode === 'play') {
     g.save();

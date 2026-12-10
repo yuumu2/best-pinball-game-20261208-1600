@@ -13,6 +13,8 @@ export function renderSpine(g, s, cached) {
   text(g, 'T H E   C R O W N', 384, 48, 8, '#dba968', 'center');
   frame(g, 324, 60, 120, 38, '#191a24', '#b18b50');
   rect(g, 328, 64, 112, 30, gradient(g, 0, 64, 0, 94, ['#24212b', '#12131c', '#332825']));
+  dot(g, 384, 76, 44, '#ffca7a14');
+  dot(g, 384, 76, 30, '#ffca7a1c');
   const digits = format(s.score);
   const spacing = Math.min(14, 108 / digits.length);
   for (const [i, digit] of [...digits].entries()) {

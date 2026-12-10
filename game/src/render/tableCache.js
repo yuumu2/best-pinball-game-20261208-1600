@@ -86,6 +86,8 @@ export const archLines = arch.map(([x, y, r, start, end]) => Array.from({ length
   return [x + r * Math.cos(a), y + r * Math.sin(a)];
 }));
 function mechanism(g, x, y, r, dark) {
+  dot(g, x, y, r + 10, dark ? '#ff9a5c14' : '#ffd9771c');
+  dot(g, x, y, r + 5, dark ? '#ff9a5c1e' : '#ffd97726');
   dot(g, x + 2, y + 4, r + 3, '#0e18236e');
   const metal = dark ? ['#652e22', '#f0aa64', '#824634', '#2c2023'] : ['#7e5326', '#fff0b7', '#b48445', '#5b3a25'];
   dot(g, x, y, r + 1, gradient(g, x - r, y - r, x + r, y + r, metal), dark ? '#df9a64' : '#7e5a33');
@@ -93,6 +95,11 @@ function mechanism(g, x, y, r, dark) {
   dot(g, x, y, r * .47, dark ? '#592332' : '#233956', '#f5ca8c', 1.3);
   dot(g, x, y, r * .31, gradient(g, x - 5, y - 6, x + 7, y + 8, dark ? ['#fab3ae', '#ab4050', '#381524'] : ['#afe0ed', '#375f8b', '#1e2a45']));
   dot(g, x - 2, y - 3, 2, '#fff4d0');
+  const highlight = Array.from({ length: 9 }, (_, i) => {
+    const angle = -2.4 + .9 * i / 8;
+    return [x + r * .62 * Math.cos(angle), y + r * .62 * Math.sin(angle)];
+  });
+  line(g, highlight, '#ffffffcc', 1.6);
 }
 export function drawTable(g, face, state) {
   const dark = !!face;
@@ -111,6 +118,37 @@ export function drawTable(g, face, state) {
   g.strokeRect(8, 8, 288, 448);
   rose(g, 151, 214, 64, dark ? '#bfa59624' : '#6f664e34', dark ? 11 : 17, 17);
   rose(g, 151, 214, 103, dark ? '#d6c6ad20' : '#b3864d50', 12, 7);
+  const sheen = g.createLinearGradient(30, 0, 200, 464);
+  sheen.addColorStop(0, 'rgba(255,255,255,0)');
+  sheen.addColorStop(.5, dark ? 'rgba(210,240,255,0.05)' : 'rgba(210,240,255,0.10)');
+  sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sheen;
+  g.beginPath();
+  g.moveTo(60, 4);
+  g.lineTo(150, 4);
+  g.lineTo(60, 460);
+  g.lineTo(-30, 460);
+  g.closePath?.();
+  g.fill();
+
+  const streak = g.createLinearGradient(170, 0, 300, 464);
+  streak.addColorStop(0, 'rgba(255,255,255,0)');
+  streak.addColorStop(.5, dark ? 'rgba(210,240,255,0.04)' : 'rgba(210,240,255,0.07)');
+  streak.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = streak;
+  g.beginPath();
+  g.moveTo(215, 4);
+  g.lineTo(245, 4);
+  g.lineTo(150, 460);
+  g.lineTo(120, 460);
+  g.closePath?.();
+  g.fill();
+
+  g.strokeStyle = 'rgba(10,8,14,0.10)';
+  g.lineWidth = 2;
+  for (const inset of [9, 11, 13]) {
+    g.strokeRect(inset, inset, 304 - 2 * inset, 464 - 2 * inset);
+  }
   if (dark) {
     gear(g, 73, 184, 47, 23, .17, '#9a684c8c');
     gear(g, 205, 142, 40, 19, .44, '#9a684c83');
@@ -141,7 +179,7 @@ export function drawTable(g, face, state) {
     line(g, path, dark ? '#816057' : '#93adb7', 7);
     line(g, path, dark ? '#f7c38e' : '#f8fff0', 1);
   }
-  for (const [x, y, r] of coils[face]) dot(g, x, y, r + 6, dark ? '#ff9a5c22' : '#ffd9772e');
+  for (const [x, y, r] of coils[face]) dot(g, x, y, r + 6, dark ? '#ff9a5c33' : '#ffd97740');
   for (const [x, y, r] of coils[face]) mechanism(g, x, y, r, dark);
   for (const [i, [x, y, bx, by]] of slings.entries()) {
     line(g, [[x, y], [bx, by], [x + (i ? -4 : 4), by - 7], [x, y]], dark ? '#c58b65' : '#6b7d93', 3);
@@ -153,6 +191,7 @@ export function drawTable(g, face, state) {
     labelPill(g, 'ESCAPEMENT', wheel[0], wheel[1] + 29, dark);
   } else {
     for (const [i, [x, y]] of targets.entries()) {
+      dot(g, x, y - 15, 15, '#ffd9772e');
       frame(g, x - 12, y - 23, 24, 16, '#f7ecd2', '#8a6a44');
       text(g, numerals[i], x, y - 10, 11, ink, 'center', true);
     }

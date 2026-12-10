@@ -7,6 +7,7 @@
 // Presentation pass 6 moves the Dial vault label above the vault, clear of the VI numeral.
 // Presentation pass 7 fixes the Chime Fork cash value to its true formula value.
 // Presentation pass 8 restages frame 1 in OVERDRIVE (x10) and adds the debrief ledger gap line.
+// Presentation pass 9 adds the lighting/materiality pass: glass sheen, specular jewels, comet trails, fracture rings, and score backlight.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildDossier, DOSSIER_MAX_BYTES, GAME_PATH_MAX_BYTES } from './vendor/makefun-game.ts';
@@ -24,4 +25,4 @@ const dossier = buildDossier(destination, {
   screenshots: { max: 4, max_bytes: 256 * 1024 },
 });
 writeFileSync(join(destination, 'dossier.json'), dossier);
-console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-8');
+console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-9');
