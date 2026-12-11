@@ -22,9 +22,11 @@ export function sceneState(id) {
   } else if (id === 2) {
     Object.assign(s, { mode: 'play', score: 691400, tension: 91, multiplier: 10, pips: 2, cogs: 1, limit: 4, number: 3, mods: [0], multiball: true });
     const ball = { ...onTable(0, 125, 66), z: 1, ramp: { i: 0, t: .53, branch: 0 } };
-    s.balls = [ball, onTable(1, 252, 227, 430, -245)];
+    s.balls = [ball, onTable(1, 195, 115)];
+    s.focus = 1;
     s.fork = { ball };
-    s.effects = [{ face: 1, x: 220, y: 220, title: 'COIL 1,800 · +10 TENSION', kind: 'gold', time: 1.4 }];
+    s.tether = { from: 0, to: 1, x: 195, y: 115, time: 1 };
+    s.effects = [];
   } else if (id === 3) {
     Object.assign(s, { mode: 'bench', number: 4, limit: 4, threat: 0, cogs: 5, mods: [0], regulatorIndex: 1, regulator: regulators[1] });
     s.liveBackdrop = true;

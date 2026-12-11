@@ -51,8 +51,8 @@ export function renderSpine(g, s, cached) {
   text(g, 'BALL ' + s.number + ' / ' + s.limit + '  ·  ' + s.cogs + ' COG' + (s.cogs === 1 ? '' : 'S'), 384, 404, 9, '#efd4a5', 'center');
   for (const [i, id] of s.mods.slice(0, 3).entries()) text(g, mods[id].name, 384, 416 + i * 11, 8, '#eab77c', 'center');
   if (s.scene === 1) {
-    text(g, 'TO BEAT BREGUET · 1,150,000', 384, 424, 8.5, palette.amber, 'center');
-    text(g, '667,100 TO GO', 384, 437, 7.5, '#c8a37e', 'center');
+    text(g, 'TO BEAT BREGUET · 1,150,000', 384, 418, 8.5, palette.amber, 'center');
+    text(g, '667,100 TO GO', 384, 430, 7.5, '#c8a37e', 'center');
   }
   if (s.notice?.time > 0 && !s.scene) {
     const color = palette[s.notice.kind] ?? palette.gold;
@@ -60,6 +60,7 @@ export function renderSpine(g, s, cached) {
     text(g, s.notice.title, 384, 419, 8.2, color, 'center');
     text(g, s.notice.detail ?? '', 384, 433, 7.3, '#ffdeb1', 'center');
   }
-  text(g, 'SPACE: THROUGH-GLASS SHIFT', 384, 450, 8, palette.cyan, 'center');
-  text(g, 'A/D FLIP · W NUDGE', 384, 464, 7.5, '#deb98e', 'center');
+  text(g, '2 FACES · 6 BUMPERS · 4 TARGETS', 384, 446, 7, '#d6ad79', 'center');
+  text(g, '3 RAMPS · 6 MODS · 480Hz PHYSICS', 384, 457, 7, '#d6ad79', 'center');
+  text(g, 'SPACE: THROUGH-GLASS SHIFT', 384, 468, 7.5, palette.cyan, 'center');
 }

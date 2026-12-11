@@ -22,7 +22,7 @@ export function liveBackdrop(g, s, cached) {
     }
     g.restore();
   }
-  rect(g, 0, 0, 768, 480, '#100c16a8');
+  rect(g, 0, 0, 768, 480, '#100c1659');
   rect(g, 0, 0, 768, 102, '#100c16');
   line(g, [[0, 102], [768, 102]], '#c4935466', 1);
   line(g, [[8, 8], [760, 8], [760, 472], [8, 472], [8, 8]], '#c49354', 2);
@@ -53,7 +53,7 @@ export function renderBench(g, s, cached) {
   text(g, 'INTERVAL SERVICE  /  BALL ' + s.number + ' OF ' + s.limit, 32, 39, 9, '#d6ad79');
   text(g, 'The Watchmaker’s Bench', 31, 76, 33, '#fae5c4', 'left', true);
   text(g, s.cogs + ' BRASS COGS', 735, 62, 13, '#ffd591', 'right');
-  frame(g, 30, 94, 289, 244, '#2e252de8', '#99714f');
+  frame(g, 30, 94, 289, 244, '#2e252dd6', '#99714f');
   text(g, 'Table Census & Threat Forecast', 43, 118, 15, '#f5deb7', 'left', true);
   schematic(g, 0, 44, 132, .267);
   schematic(g, 1, 132, 132, .267);
@@ -72,7 +72,7 @@ export function renderBench(g, s, cached) {
   for (const [index, id] of draft(s).entries()) {
     const m = mods[id], y = 126 + index * 71;
     const installed = s.selected === id + 1;
-    frame(g, 335, y, 402, 64, installed ? '#2c3932e8' : '#332936e8', installed ? '#b7bb84' : '#84684e');
+    frame(g, 335, y, 402, 64, installed ? '#2c3932d6' : '#332936d6', installed ? '#b7bb84' : '#84684e');
     frame(g, 347, y + 12, 26, 27, '#261f29', '#8b6b50');
     text(g, String(index + 1), 360, y + 31, 17, '#e4bc88', 'center', true);
     text(g, m.name, 386, y + 20, 16, '#ffedcf', 'left', true);
@@ -80,7 +80,7 @@ export function renderBench(g, s, cached) {
     text(g, '+  ' + m.gain, 387, y + 39, 9.3, palette.green);
     text(g, '−  ' + m.loss, 387, y + 53, 9.3, palette.red);
   }
-  frame(g, 30, 350, 707, 103, '#29232ce8', '#99714f');
+  frame(g, 30, 350, 707, 103, '#29232cd6', '#99714f');
   text(g, 'Regulator Lever', 45, 373, 16, '#f5deb7', 'left', true);
   line(g, [[92, 403], [678, 403]], '#7e604c', 2);
   for (const [i, r] of regulators.entries()) {

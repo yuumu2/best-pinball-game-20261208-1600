@@ -5,11 +5,12 @@ import { format } from '../scoring.js';
 import { dot, drawTable, frame, gear, gradient, line, rect, text } from './tableCache.js';
 
 export function ballImage(g, x, y, z) {
-  dot(g, x, y, 13, '#bfefff2e');
-  dot(g, x + (z ? 8 : 3), y + (z ? 9 : 3), 8.5, '#110f285d');
-  dot(g, x, y, 7.5, gradient(g, x - 4, y - 6, x + 6, y + 7, ['#ffffff', '#d6e6ea', '#6f859b', '#253347']), '#e5edf4', .65);
-  dot(g, x - 2.4, y - 2.8, 2, '#ffffff');
-  dot(g, x + 2.2, y - 3.4, 1.1, '#ffffff');
+  dot(g, x, y, 15, '#bfefff38');
+  dot(g, x + (z ? 9 : 4), y + (z ? 10 : 5), 10, '#0a0e1ed9');
+  dot(g, x, y, 9.4, '#131a29');
+  dot(g, x, y, 8.4, gradient(g, x - 4, y - 6, x + 6, y + 7, ['#ffffff', '#d6e6ea', '#6f859b', '#253347']), '#e5edf4', .65);
+  dot(g, x - 2.6, y - 3.1, 2.3, '#ffffff');
+  dot(g, x + 2.4, y - 3.8, 1.2, '#ffffff');
 }
 function tag(g, str, x, y, color) {
   const width = str.length * 5.8 + 14;
@@ -47,11 +48,23 @@ export function renderPlayfield(g, s, cached) {
       dot(g, x, y, 3.8, '#cba568', '#43302a');
     }
     if (active && active.face !== face) rect(g, 4, 35, 296, 419, '#14192538');
-    if (face || !shutterClosed(s)) {
+    if (face) {
       dot(g, ...vault, 14, '#173b35', '#63cc9b', 1.4);
       dot(g, vault[0] + 3, vault[1] - 3, 7, '#163330', '#8adbab');
     } else {
-      for (let j = -2; j <= 2; j++) line(g, [[vault[0] - 13, vault[1] + j * 4], [vault[0] + 13, vault[1] + j * 4]], '#d6a56a', 2.5);
+      // Moonphase disc: deep enamel blue, gilt crescent and stars — a real
+      // watch complication inside the Dial's vault zone.
+      dot(g, ...vault, 13.5, '#12264a', '#c9a45c', 1.1);
+      dot(g, vault[0] - 1.5, vault[1] - 1, 7.6, '#e8c97a');
+      dot(g, vault[0] + 3, vault[1] - 3.6, 6.6, '#12264a');
+      dot(g, vault[0] + 7, vault[1] - 6, .95, '#ffe9a8');
+      dot(g, vault[0] + 9, vault[1] + 3.5, .95, '#ffe9a8');
+      dot(g, vault[0] - 9.5, vault[1] + 6.5, .95, '#ffe9a8');
+      if (shutterClosed(s)) {
+        for (let j = -2; j <= 2; j++) line(g, [[vault[0] - 13, vault[1] + j * 4], [vault[0] + 13, vault[1] + j * 4]], '#d6a56a', 2.5);
+      } else {
+        dot(g, ...vault, 14, null, '#63cc9b', 1.2);
+      }
     }
     if (face) dot(g, 149, 409, 19, null, '#d6a475', 2);
     for (const ball of s.balls) {
@@ -60,10 +73,10 @@ export function renderPlayfield(g, s, cached) {
       const vx = ball.vx || 0, vy = ball.vy || 0;
       const speed = Math.hypot(vx, vy);
       if (speed > 40) {
-        for (let i = 1; i <= 5; i++) {
-          const distance = i * 4.2;
-          g.globalAlpha = .16 - i * .024;
-          dot(g, ball.x - vx / speed * distance, ball.y - vy / speed * distance, 7.5 - i * .9, '#cfeeff');
+        for (let i = 1; i <= 6; i++) {
+          const distance = i * 4.6;
+          g.globalAlpha = .18 - i * .024;
+          dot(g, ball.x - vx / speed * distance, ball.y - vy / speed * distance, 8.4 - i * .95, '#cfeeff');
         }
         g.globalAlpha = 1;
       }
