@@ -1,8 +1,8 @@
 export const buckets = ['Dial Contracts', 'Works Surge', 'Vault Breaches', 'Clutch Saves', 'End-of-Ball Bonus'];
 export const format = value => Math.round(value).toLocaleString('en-US');
 const house = [
-  { name: 'Breguet', score: 1150000 }, { name: 'Harrison', score: 580000 },
-  { name: 'Mudge', score: 220000 },
+  { name: 'Breguet', score: 2900000 }, { name: 'Harrison', score: 1480000 },
+  { name: 'Mudge', score: 860000 },
 ];
 export function medal(score) {
   if (score >= 2000000) return 'Grand Complication';

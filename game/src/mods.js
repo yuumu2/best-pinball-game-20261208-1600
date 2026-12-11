@@ -2,9 +2,9 @@ export const mods = [
   { name: 'Split-Crown Mirror', cost: 3, gain: 'Works · Twin-Phase above 60%', loss: 'Dial · shifts cost 2 in multiball' },
   { name: 'Ruby Guard Pin', cost: 2, gain: 'Works · outlanes narrow by 7px', loss: 'Dial · right sling loses its kick' },
   { name: 'Jeweled Vault Latch', cost: 4, gain: 'Dial · shutter stays open', loss: 'Exit to Dial · centre drain +7px' },
-  { name: 'Sapphire Pallet', cost: 2, gain: 'Works · teeth score +250', loss: 'Dial · bumpers score −200' },
+  { name: 'Sapphire Pallet', cost: 2, gain: 'Works · teeth score +33%', loss: 'Dial · bumpers score −17%' },
   { name: 'Overcoil Arbor', cost: 3, gain: 'Works · spiral adds another pip', loss: 'Dial · Hold Wind gains 1× less' },
-  { name: 'Porcelain Banking Pin', cost: 2, gain: 'Dial · slings score +300', loss: 'Works · coils build +2% tension' },
+  { name: 'Porcelain Banking Pin', cost: 2, gain: 'Dial · slings score +50%', loss: 'Works · coils build +2% tension' },
 ];
 export const regulators = [
   { name: 'Slow Beat', math: '−12% gravity · +1 starting pip · ×0.85 score', gravity: .88, speed: 1, score: .85, wind: 1, snap: 100 },

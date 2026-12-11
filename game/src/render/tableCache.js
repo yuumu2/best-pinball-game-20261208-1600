@@ -45,6 +45,9 @@ export function labelPill(g, str, x, y, dark) {
   frame(g, x - w / 2, y - 6.5, w, 13, dark ? '#141927' : '#f7ecd2', '#8a6a44');
   text(g, str, x, y + 3, 8, dark ? '#ecd4a8' : '#33465d', 'center');
 }
+export function engrave(g, str, x, y, dark) {
+  text(g, str, x, y, 8, dark ? '#e8cba059' : '#4a3b2c4d', 'center');
+}
 export function walnut(g, x, y, w, h) {
   rect(g, x, y, w, h, gradient(g, x, y, x + w, y, ['#271714', '#503024', '#271814', '#3e241d']));
   for (let i = 0; i < w / 1.8; i++) {
@@ -188,7 +191,7 @@ export function drawTable(g, face, state) {
   if (posts[face]) mechanism(g, ...posts[face], true);
   if (dark) {
     dot(g, ...wheel, '#352d32', '#d39569', 2);
-    labelPill(g, 'ESCAPEMENT', wheel[0], wheel[1] + 29, dark);
+    engrave(g, 'ESCAPEMENT', wheel[0], wheel[1] + 29, dark);
   } else {
     for (const [i, [x, y]] of targets.entries()) {
       dot(g, x, y - 15, 15, '#ffd9772e');
@@ -198,10 +201,9 @@ export function drawTable(g, face, state) {
   }
   dot(g, ...vault, 21, dark ? '#222d2f' : '#544736', '#b88a5c', 2);
   dot(g, ...vault, 15, null, '#e2b879');
-  labelPill(g, dark ? 'BYPASS POCKET' : 'MOONPHASE VAULT', vault[0],
-    dark ? vault[1] + 34 : vault[1] - 30, dark);
-  labelPill(g, dark ? 'MAINSPRING SPIRAL' : 'CHIME WIREFORM', 113, 317, dark);
-  labelPill(g, dark ? 'OIL SUMP' : 'OUTLANE', 62, 370, dark);
+  engrave(g, dark ? 'BYPASS POCKET' : 'MOONPHASE VAULT', vault[0], dark ? vault[1] + 34 : vault[1] - 30, dark);
+  engrave(g, dark ? 'MAINSPRING SPIRAL' : 'CHIME WIREFORM', 113, 317, dark);
+  engrave(g, dark ? 'OIL SUMP' : 'OUTLANE', 62, 370, dark);
   text(g, dark ? 'BALANCE-STAFF SAVE POST' : 'CENTRE ESCAPE DRAIN', 150, 441, 8, dark ? '#ecd4a8' : '#62495a', 'center');
   text(g, 'PLUNGER', 272, 447, 7, ink, 'center');
 }

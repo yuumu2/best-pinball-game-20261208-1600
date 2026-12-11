@@ -9,7 +9,7 @@ export function renderDebrief(g, s, cached) {
   text(g, 'Horological Post-Mortem', 31, 77, 33, '#fae5c4', 'left', true);
   text(g, format(s.score), 735, 75, 37, '#ffe1a4', 'right', true);
   const ink = '#f6ddba';
-  frame(g, 31, 98, 277, 192, '#302631d6', '#95734f');
+  frame(g, 31, 98, 277, 192, '#302631bd', '#95734f');
   text(g, 'Score Arithmetic', 45, 122, 16, ink, 'left', true);
   const maxBucket = Math.max(...s.buckets);
   for (const [i, bucket] of buckets.entries()) {
@@ -22,14 +22,14 @@ export function renderDebrief(g, s, cached) {
   line(g, [[44, 253], [294, 253]], '#99744f');
   text(g, 'FINAL SCORE', 49, 275, 9, '#d5ab78');
   text(g, '= ' + format(s.score), 290, 275, 14, '#ffdda3', 'right', true);
-  frame(g, 31, 303, 277, 150, '#302631d6', '#95734f');
+  frame(g, 31, 303, 277, 150, '#302631bd', '#95734f');
   text(g, 'Shift Telemetry & Ball Bonus', 45, 327, 15, ink, 'left', true);
   text(g, 'SHIFTS × 1,500  +  RAMPS × 4,000  +  TARGETS × 2,000', 45, 346, 7.4, '#d7b893');
   for (const [i, h] of s.history.entries()) {
     text(g, 'B' + h.number + '   (' + h.shifts + 'S + ' + h.ramps + 'R + ' + h.targets +
       'T) ×' + h.peak + '  =  ' + (h.tilted ? 'FORFEITED' : format(h.bonus)), 46, 367 + i * 18, 9, ink);
   }
-  frame(g, 320, 98, 230, 355, '#29242ed6', '#95734f');
+  frame(g, 320, 98, 230, 355, '#29242ebd', '#95734f');
   text(g, 'Drain Map', 334, 122, 16, ink, 'left', true);
   schematic(g, 0, 335, 136, .30, s.deaths);
   schematic(g, 1, 437, 136, .30, s.deaths);
@@ -39,7 +39,7 @@ export function renderDebrief(g, s, cached) {
     text(g, 'B' + d.number, 335, 315 + i * 18, 8, palette.red);
     text(g, (d.face ? 'Works' : 'Dial') + ' · ' + d.cause, 358, 315 + i * 18, 9, ink);
   }
-  frame(g, 562, 98, 175, 355, '#29242ed6', '#95734f');
+  frame(g, 562, 98, 175, 355, '#29242ebd', '#95734f');
   text(g, 'Top-5 Ledger', 576, 122, 16, ink, 'left', true);
   for (let i = 0; i < 5; i++) {
     const row = s.ledger[i], y = 150 + i * 42;
@@ -48,8 +48,13 @@ export function renderDebrief(g, s, cached) {
     text(g, row?.name ?? '—', 604, y, 9, ink);
     if (row) text(g, format(row.score), 717, y + 13, 11, '#f6d7a0', 'right', true);
   }
-  text(g, '162,600 SHORT OF BREGUET', 649, 362, 9, '#e8b26a', 'center', true);
-  text(g, 'NEXT LEDGER MARK · 1,150,000', 649, 378, 7.5, '#c8a37e', 'center');
+  const me = s.ledger.findIndex(row => row?.current);
+  const rival = me === 0 ? s.ledger[1] : s.ledger[me - 1];
+  if (rival) {
+    text(g, me === 0 ? format(s.score - rival.score) + ' CLEAR OF ' + rival.name.toUpperCase() :
+      format(rival.score - s.score) + ' SHORT OF ' + rival.name.toUpperCase(), 649, 362, 9, '#e8b26a', 'center', true);
+    text(g, (me === 0 ? 'HOUSE MARK · ' : 'NEXT LEDGER MARK · ') + format(rival.score), 649, 378, 7.5, '#c8a37e', 'center');
+  }
   frame(g, 575, 390, 149, 43, '#5a4134', '#c89964');
   text(g, 'Replay', 649, 410, 15, '#ffe3af', 'center', true);
   text(g, 'ENTER OR CLICK', 649, 424, 7.5, '#ecd0a2', 'center');

@@ -9,8 +9,8 @@ const screenshotDir = join(import.meta.dirname, 'screenshots');
 const url = 'http://localhost:8080';
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const shots = [
-  { name: '1-glass-save.jpg', query: '?scene=1', caption: 'Through-Glass Save & Vault Breach' },
-  { name: '2-chime-fork.jpg', query: '?scene=2', caption: 'Twin-Phase Multiball & the Chime Fork' },
+  { name: '1-glass-save.jpg', query: '?scene=1', caption: 'Vault-Breach Multiball Climax' },
+  { name: '2-chime-fork.jpg', query: '?scene=2', caption: 'Through-Glass Save & the Chime Fork' },
   { name: '3-watchmakers-bench.jpg', query: '?scene=3', caption: 'The Watchmaker’s Bench' },
   { name: '4-post-mortem.jpg', query: '?scene=4', caption: 'Horological Post-Mortem' },
 ];
@@ -149,13 +149,15 @@ async function verifyRules() {
   assert.equal(chooseFork(cash, true), true);
   assert.equal(cash.tension, 15);
   assert.equal(cash.multiplier, 1);
-  assert.equal(cash.cogs, 3);
+  assert.equal(cash.cogs, 5);
   assert.equal(chooseFork(hold, false), true);
   assert.equal(hold.tension, 91);
   assert.equal(hold.multiplier, 12);
   const debrief = sceneState(4);
   assert.equal(debrief.score, debrief.buckets.reduce((sum, value) => sum + value, 0));
   assert.equal(debrief.buckets[4], debrief.history.reduce((sum, row) => sum + row.bonus, 0));
+  assert.equal(debrief.ledger[0].score, 2940000);
+  assert.equal(debrief.ledger[0].current, true);
   console.log('PASS · clutch save · interference kick · vault breach · six-second glass lock · both Chime Fork choices · debrief arithmetic');
 }
 async function run() {

@@ -1,4 +1,4 @@
-import { coils, offsets, palette, targets, vault, wheel } from '../config.js';
+import { coils, offsets, palette, rampSplines, targets, vault, wheel } from '../config.js';
 import { flipper, shutterClosed } from '../physics.js';
 import { clearance } from '../simulation.js';
 import { format } from '../scoring.js';
@@ -11,6 +11,55 @@ export function ballImage(g, x, y, z) {
   dot(g, x, y, 8.4, gradient(g, x - 4, y - 6, x + 6, y + 7, ['#ffffff', '#d6e6ea', '#6f859b', '#253347']), '#e5edf4', .65);
   dot(g, x - 2.6, y - 3.1, 2.3, '#ffffff');
   dot(g, x + 2.4, y - 3.8, 1.2, '#ffffff');
+}
+function chevron(g, x, y, angle, color) {
+  const c = Math.cos(angle), s = Math.sin(angle), px = -s, py = c;
+  for (const [width, alpha] of [[5, .16], [2, .9]]) {
+    g.globalAlpha = alpha;
+    line(g, [[x - c * 5 + px * 5, y - s * 5 + py * 5], [x + c * 2, y + s * 2]], color, width);
+    line(g, [[x - c * 5 - px * 5, y - s * 5 - py * 5], [x + c * 2, y + s * 2]], color, width);
+  }
+  g.globalAlpha = 1;
+}
+export function paintLighting(g, s, face, force = false) {
+  if (!force && s.tension < 75 && s.multiplier < 6) return;
+  const glow = face ? '#ff8a4d' : '#ffca72';
+  for (const path of rampSplines[face]) {
+    for (const t of [.22, .45, .68, .88]) {
+      const pos = t * (path.length - 1), i = Math.min(path.length - 2, Math.floor(pos)), f = pos - i;
+      const [ax, ay] = path[i], [bx, by] = path[i + 1];
+      chevron(g, ax + (bx - ax) * f, ay + (by - ay) * f, Math.atan2(by - ay, bx - ax), face ? '#8adbab' : '#ffb85c');
+    }
+  }
+  if (!face) {
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2, x = 151 + Math.cos(a) * 84, y = 214 + Math.sin(a) * 84;
+      dot(g, x, y, 10, (k % 2 ? '#ffca72' : '#86b8ff') + '2e');
+      dot(g, x, y, 5.5, '#241d2e', '#c9a45c', .8);
+      dot(g, x, y, 2.6, k % 2 ? '#ffca72' : '#86b8ff');
+    }
+  } else {
+    dot(g, wheel[0], wheel[1], 31, '#63cc9b26');
+    dot(g, wheel[0], wheel[1], 29, null, '#63cc9b88', 4);
+    dot(g, wheel[0], wheel[1], 29, null, '#a9ffd0', 1.2);
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * Math.PI * 2 + .3;
+      dot(g, wheel[0] + Math.cos(a) * 29, wheel[1] + Math.sin(a) * 29, 2.4, '#8adbab');
+    }
+  }
+  for (const [i, [x, y, r]] of coils[face].entries()) {
+    dot(g, x, y, r + 17, glow + '24');
+    if (i === 1) {
+      dot(g, x, y, r + 9, null, glow, 1.6);
+      dot(g, x, y, r + 16, null, glow + '88', 1);
+    }
+  }
+  dot(g, vault[0], vault[1], 27, (face ? '#63cc9b' : '#ffca72') + '2b');
+  for (let k = 0; k < 8; k++) {
+    const a = k / 8 * Math.PI * 2 + .2, inner = 18, outer = k % 2 ? 23 : 27;
+    line(g, [[vault[0] + Math.cos(a) * inner, vault[1] + Math.sin(a) * inner],
+      [vault[0] + Math.cos(a) * outer, vault[1] + Math.sin(a) * outer]], face ? '#8adbab' : '#ffb85c', 1.4);
+  }
 }
 function tag(g, str, x, y, color) {
   const width = str.length * 5.8 + 14;
@@ -48,6 +97,7 @@ export function renderPlayfield(g, s, cached) {
       dot(g, x, y, 3.8, '#cba568', '#43302a');
     }
     if (active && active.face !== face) rect(g, 4, 35, 296, 419, '#14192538');
+    paintLighting(g, s, face);
     if (face) {
       dot(g, ...vault, 14, '#173b35', '#63cc9b', 1.4);
       dot(g, vault[0] + 3, vault[1] - 3, 7, '#163330', '#8adbab');
@@ -90,7 +140,7 @@ export function renderPlayfield(g, s, cached) {
   if (s.tether?.time > 0 || s.scene === 1) {
     const t = s.tether;
     const a = offsets[t.from] + t.x, b = offsets[t.to] + t.x, y = t.y + 8;
-    const height = s.scene === 1 ? 72 : 47;
+    const height = s.scene === 2 ? 72 : 47;
     const points = Array.from({ length: 51 }, (_, i) => [a + (b - a) * i / 50, y - height * Math.sin(i / 50 * Math.PI)]);
     const segments = [points.filter(([x]) => x < 310), points.filter(([x]) => x > 458)];
     for (const segment of segments) {
@@ -128,19 +178,20 @@ export function renderPlayfield(g, s, cached) {
     dot(g, x, y, 5, null, color);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(g, [[x + dx * 8, y + dy * 8], [x + dx * 16, y + dy * 16]], color);
     const command = s.snap ? 'LOCKED · ' : s.pips >= (s.balls.length > 1 ? 2 : 1) ? 'SPACE → ' : 'DRY · ';
-    tag(g, command + title, x, s.scene === 1 ? y - 40 : Math.min(448, y + 33), color);
+    tag(g, command + title, x, s.scene === 2 ? y - 40 : Math.min(448, y + 33), color);
     g.restore();
   }
   if (s.fork) {
-    // Cash Spring always pays the printed formula: tension x 500 x multiplier x regulator.
+    // Compact strip: the fork choice and formula stay readable without
+    // burying the Dial under the old modal.
     const cash = s.tension * 500 * s.multiplier * s.regulator.score;
-    frame(g, 29, 237, 258, 124, '#222134', '#e0b478');
-    text(g, 'Bell-Gate Fork', 158, 262, 23, '#ffebc5', 'center', true);
-    frame(g, 39, 271, 238, 28, '#3d3228', '#9b784d');
-    text(g, '1  CASH SPRING +' + format(cash) + '  (RESET ×1)', 158, 289, 10, '#ffe2a4', 'center');
-    frame(g, 39, 305, 238, 27, '#3c2c2c', '#a86c4b');
-    text(g, '2  HOLD WIND ×' + (s.scene === 2 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))) + '  (SNAP RISK!)', 158, 322, 10, palette.amber, 'center');
-    text(g, 'CASH = TENSION × 500 × MULTIPLIER', 158, 352, 8, '#9fd8c0', 'center');
+    frame(g, 14, 288, 276, 66, '#222134f5', '#e0b478');
+    text(g, 'BELL-GATE FORK', 152, 307, 13, '#ffebc5', 'center', true);
+    text(g, '1  CASH SPRING +' + format(cash), 82, 328, 9.5, '#ffe2a4', 'center');
+    text(g, '(RESET ×1)', 82, 340, 7.5, '#c8a37e', 'center');
+    text(g, '2  HOLD WIND ×' + (s.scene === 2 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))), 222, 328, 9.5, palette.amber, 'center');
+    text(g, '(SNAP RISK!)', 222, 340, 7.5, '#c8a37e', 'center');
+    text(g, 'CASH = TENSION × 500 × MULTIPLIER', 152, 350, 7, '#9fd8c0', 'center');
   }
   if (s.mode === 'ready') {
     frame(g, 33, 247, 247, 92, '#222134', '#b89457');
