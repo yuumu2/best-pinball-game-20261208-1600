@@ -15,13 +15,13 @@ export function sceneState(id) {
   const s = createGame();
   s.scene = id;
   if (id === 1) {
-    Object.assign(s, { mode: 'play', score: 1850000, tension: 91, multiplier: 10, pips: 3, cogs: 2, limit: 4, number: 3, mods: [0], multiball: true, open: true });
+    Object.assign(s, { mode: 'play', score: 1850000, tension: 96, multiplier: 10, pips: 2, cogs: 2, limit: 4, number: 3, mods: [0], multiball: true, open: true });
     const pocket = onTable(1, 195, 115);
     const rampBall = { ...onTable(0, 215, 95, -60, 130), z: 1, ramp: { i: 1, t: .85, branch: 0 } };
     s.balls = [pocket, rampBall, onTable(1, 96, 300, -150, -290)];
     s.focus = 0;
     s.tether = { from: 0, to: 1, x: 195, y: 115, time: 1 };
-    s.effects = [{ face: 1, x: 195, y: 115, title: 'VAULT BREACH! 100,000 ×10 = 1,000,000', kind: 'green', time: 1.4 }];
+    s.effects = [{ face: 1, x: 195, y: 115, title: 'VAULT BREACH! 100,000 ×10 = 1,000,000', kind: 'green', time: 1.4, tagY: 54 }];
   } else if (id === 3) {
     Object.assign(s, { mode: 'play', score: 2420000, tension: 91, multiplier: 10, pips: 3, cogs: 3, limit: 4, number: 4, mods: [0, 3], multiball: true });
     const saveBall = onTable(0, 149, 400, 0, 520);
@@ -107,7 +107,7 @@ if (typeof document !== 'undefined') {
     if (s.mode === 'bench' && y > 385 && y < 432) { regulate(s, Math.min(2, Math.floor(x / 256))); return true; }
     if (s.mode === 'bench' && x > 335 && y >= 126 && y < 332) return act('Digit' + (1 + Math.floor((y - 126) / 71)));
     if (s.mode === 'bench' && y >= 432) return act('Enter');
-    if (s.fork && x >= 14 && x < 290 && y >= 288 && y < 354) return act(x < 152 ? 'Digit1' : 'Digit2');
+    if (s.fork && x >= 22 && x < 290 && y >= 394 && y < 408) return act(x < 156 ? 'Digit1' : 'Digit2');
     return false;
   });
   if (verify) window.watch = { state: () => s, step: (frames = 1, held = keys()) => {

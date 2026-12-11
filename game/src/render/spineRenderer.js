@@ -43,29 +43,28 @@ export function renderSpine(g, s, cached) {
     line(g, [[x + 2, 278], [x, 290]], i / 22 * 100 < s.tension ? s.tension >= 75 ? palette.amber : '#d89e6d' : '#584346', 2.2);
   }
   text(g, Math.round(s.tension) + '%', 384, 307, 14, s.tension >= 75 ? palette.amber : '#e3c096', 'center', true);
-  frame(g, 324, 325, 120, 66, '#312326', '#a88151');
-  text(g, s.snap ? 'MAINSPRING SNAP' : s.scene === 3 ? 'MAINSPRING SNAP AT 100%' : 'THREAT FORECAST', 384, 338, 7.8, palette.amber, 'center');
-  text(g, s.snap ? 'GLASS LOCKED ' + s.snap.toFixed(1) + 's' : s.scene === 3 ? '→ GLASS LOCKED' : threats[s.threat], 384, 353, 8.3, s.snap ? palette.red : '#ffcf95', 'center');
+  frame(g, 324, 321, 120, 62, '#312326', '#a88151');
+  text(g, s.snap ? 'MAINSPRING SNAP' : s.scene === 3 ? 'MAINSPRING SNAP AT 100%' : 'THREAT FORECAST', 384, 333, 7.8, palette.amber, 'center');
+  text(g, s.snap ? 'GLASS LOCKED ' + s.snap.toFixed(1) + 's' : s.scene === 3 ? '→ GLASS LOCKED' : threats[s.threat], 384, 347, 8.3, s.snap ? palette.red : '#ffcf95', 'center');
   const detent = s.threat === 1 && s.elapsed < 8 && !s.mods.includes(2);
   text(g, s.scene === 1 ? 'DETENT SHUTTER 8s' : detent ? 'RELEASE IN ' + Math.ceil(8 - s.elapsed) + 's' :
-    s.regulator.name.toUpperCase(), 384, 368, 8, '#e2ad83', 'center');
+    s.regulator.name.toUpperCase(), 384, 361, 8, '#e2ad83', 'center');
   const caption = s.scene === 3 ? 'AT 100% · NO SHIFTING 6s' : s.snap ? 'GLASS LOCKED · WAIT IT OUT' :
     ['WIDE DRAIN · NO KICKBACK', 'VAULT SHUT · FIRST 8s', 'SNAP AT 100% · GLASS LOCKED 6s'][s.threat];
-  text(g, caption, 384, 382, 6.8, '#c8a37e', 'center');
-  text(g, 'BALL ' + s.number + ' / ' + s.limit + '  ·  ' + s.cogs + ' COG' + (s.cogs === 1 ? '' : 'S'), 384, 404, 9, '#efd4a5', 'center');
-  for (const [i, id] of s.mods.slice(0, 3).entries()) if (s.scene !== 1) text(g, mods[id].name, 384, 416 + i * 11, 8, '#eab77c', 'center');
-  if (s.scene === 1) {
-    text(g, 'TO BEAT BREGUET · 2,900,000', 384, 418, 8.5, palette.amber, 'center');
-    text(g, '1,050,000 TO GO', 384, 430, 7.5, '#c8a37e', 'center');
-  }
+  text(g, caption, 384, 374, 6.8, '#c8a37e', 'center');
+  text(g, 'BALL ' + s.number + ' / ' + s.limit + '  ·  ' + s.cogs + ' COG' + (s.cogs === 1 ? '' : 'S'), 384, 398, 9, '#efd4a5', 'center');
+  let slot = 408;
+  for (const id of s.mods.slice(0, 3)) { text(g, mods[id].name, 384, slot, 7.5, '#eab77c', 'center'); slot += 9; }
+  text(g, 'TO BEAT BREGUET · 2,900,000', 384, slot + 1, 8.5, palette.amber, 'center');
+  text(g, format(Math.max(0, 2900000 - s.score)) + ' TO GO', 384, slot + 10, 7.5, '#c8a37e', 'center');
   if (s.notice?.time > 0 && !s.scene) {
     const color = palette[s.notice.kind] ?? palette.gold;
     frame(g, 317, 405, 134, 36, '#241c25', color);
     text(g, s.notice.title, 384, 419, 8.2, color, 'center');
     text(g, s.notice.detail ?? '', 384, 433, 7.3, '#ffdeb1', 'center');
   }
-  line(g, [[332, 437], [436, 437]], '#a8815166', 1);
-  text(g, '2 FACES · 6 BUMPERS · 4 TARGETS', 384, 447, 8, '#eccd95', 'center');
-  text(g, '3 RAMPS · 6 MODS · 480Hz PHYSICS', 384, 458, 8, '#eccd95', 'center');
-  text(g, 'SPACE: THROUGH-GLASS SHIFT', 384, 468, 7.5, palette.cyan, 'center');
+  line(g, [[332, slot + 17], [436, slot + 17]], '#a8815166', 1);
+  text(g, '2 FACES · 6 BUMPERS · 4 TARGETS', 384, slot + 25, 8, '#eccd95', 'center');
+  text(g, '3 RAMPS · 6 MODS · 480Hz PHYSICS', 384, slot + 34, 8, '#eccd95', 'center');
+  text(g, 'SPACE: THROUGH-GLASS SHIFT', 384, slot + 43, 7.5, palette.cyan, 'center');
 }

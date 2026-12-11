@@ -171,6 +171,7 @@ export function drawTable(g, face, state) {
     line(g, [[ax - 1, ay - 1], [bx - 1, by - 1]], dark ? '#d9a377' : '#fff0b4', 1.25);
   }
   for (const path of archLines) {
+    if (!dark) line(g, path.map(([x, y]) => [x + 3.5, y + 5]), '#3c2a1440', 11);
     line(g, path.map(([x, y]) => [x + 2, y + 3]), '#16162274', 9);
     line(g, path, dark ? '#937253' : '#8e6c44', 6);
     line(g, path.map(([x, y]) => [x - 1, y - 1]), dark ? '#d9a377' : '#fff0b4', 1.25);
@@ -185,6 +186,7 @@ export function drawTable(g, face, state) {
   for (const [x, y, r] of coils[face]) dot(g, x, y, r + 6, dark ? '#ff9a5c33' : '#ffd97740');
   for (const [x, y, r] of coils[face]) mechanism(g, x, y, r, dark);
   for (const [i, [x, y, bx, by]] of slings.entries()) {
+    if (!dark) line(g, [[x + 2.5, y + 3.5], [bx + 2.5, by + 3.5], [x + (i ? -4 : 4) + 2.5, by - 7 + 3.5], [x + 2.5, y + 3.5]], '#3a2a1838', 5);
     line(g, [[x, y], [bx, by], [x + (i ? -4 : 4), by - 7], [x, y]], dark ? '#c58b65' : '#6b7d93', 3);
     screw(g, x, y, 2.4);
   }
@@ -195,6 +197,7 @@ export function drawTable(g, face, state) {
   } else {
     for (const [i, [x, y]] of targets.entries()) {
       dot(g, x, y - 15, 15, '#ffd9772e');
+      rect(g, x - 10, y - 20, 24, 16, '#402e1c33');
       frame(g, x - 12, y - 23, 24, 16, '#f7ecd2', '#8a6a44');
       text(g, numerals[i], x, y - 10, 11, ink, 'center', true);
     }
@@ -206,6 +209,14 @@ export function drawTable(g, face, state) {
   engrave(g, dark ? 'OIL SUMP' : 'OUTLANE', 62, 370, dark);
   text(g, dark ? 'BALANCE-STAFF SAVE POST' : 'CENTRE ESCAPE DRAIN', 150, 441, 8, dark ? '#ecd4a8' : '#62495a', 'center');
   text(g, 'PLUNGER', 272, 447, 7, ink, 'center');
+  if (!dark) {
+    const pool = g.createRadialGradient(152, 205, 30, 152, 205, 300);
+    pool.addColorStop(0, 'rgba(255,222,158,0.13)');
+    pool.addColorStop(.55, 'rgba(255,222,158,0.03)');
+    pool.addColorStop(1, 'rgba(56,36,18,0.20)');
+    g.fillStyle = pool;
+    g.fillRect(4, 4, 296, 456);
+  }
 }
 export function makeCache(factory) {
   const layers = new Map();

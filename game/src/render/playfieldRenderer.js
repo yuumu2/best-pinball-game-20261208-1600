@@ -34,7 +34,8 @@ export function paintLighting(g, s, face, force = false) {
   if (!face) {
     for (let k = 0; k < 12; k++) {
       const a = k / 12 * Math.PI * 2, x = 151 + Math.cos(a) * 84, y = 214 + Math.sin(a) * 84;
-      dot(g, x, y, 10, (k % 2 ? '#ffca72' : '#86b8ff') + '2e');
+      dot(g, x, y, 13.5, (k % 2 ? '#ffca72' : '#86b8ff') + '1c');
+      dot(g, x, y, 10, (k % 2 ? '#ffca72' : '#86b8ff') + '38');
       dot(g, x, y, 5.5, '#241d2e', '#c9a45c', .8);
       dot(g, x, y, 2.6, k % 2 ? '#ffca72' : '#86b8ff');
     }
@@ -75,6 +76,7 @@ export function renderPlayfield(g, s, cached) {
     cached(g, 'table-' + [face, s.threat, ...s.mods].join('-'), 304, 464, 0, 0, layer => drawTable(layer, face, s));
     if (!face) {
       for (const [i, [x, y]] of targets.entries()) {
+        rect(g, x - 8.5, y - 1.5, 20, 8, '#402e1c30');
         frame(g, x - 10, y - 4, 20, 8, s.targets & 1 << i ? '#8f8c7f' : '#dbaa5d', '#725538');
         if (!(s.targets & 1 << i)) line(g, [[x - 8, y - 2], [x + 8, y - 2]], '#fff1bc');
       }
@@ -117,23 +119,43 @@ export function renderPlayfield(g, s, cached) {
       }
     }
     if (face) dot(g, 149, 409, 19, null, '#d6a475', 2);
+    if (!face && s.fork) {
+      // Slim bottom-edge bar: the fork choice and formula stay readable
+      // without burying the Dial's slingshots or wireform label.
+      const cash = s.tension * 500 * s.multiplier * s.regulator.score;
+      frame(g, 14, 368, 268, 32, '#222134f5', '#e0b478');
+      text(g, 'BELL-GATE FORK', 24, 381, 9.5, '#ffebc5', 'left', true);
+      text(g, 'CASH = TENSION × 500 × MULTIPLIER', 272, 381, 6.8, '#9fd8c0', 'right');
+      text(g, '1  CASH SPRING +' + format(cash), 24, 394, 9, '#ffe2a4', 'left');
+      text(g, '2  HOLD WIND ×' + (s.scene === 3 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))), 272, 394, 9, palette.amber, 'right');
+    }
     for (const ball of s.balls) {
       if (ball.face !== face) continue;
       if (s.balls.length > 1 && active === ball) dot(g, ball.x, ball.y, 12, null, palette.cyan, 1.15);
       const vx = ball.vx || 0, vy = ball.vy || 0;
       const speed = Math.hypot(vx, vy);
       if (speed > 40) {
-        for (let i = 1; i <= 6; i++) {
-          const distance = i * 4.6;
-          g.globalAlpha = .18 - i * .024;
-          dot(g, ball.x - vx / speed * distance, ball.y - vy / speed * distance, 8.4 - i * .95, '#cfeeff');
+        const ux = vx / speed, uy = vy / speed;
+        line(g, [[ball.x - ux * 6, ball.y - uy * 6], [ball.x - ux * 44, ball.y - uy * 44]], '#cfeeff2e', 5);
+        line(g, [[ball.x - ux * 6, ball.y - uy * 6], [ball.x - ux * 44, ball.y - uy * 44]], '#eaf7ff59', 1.6);
+        for (let i = 1; i <= 9; i++) {
+          const distance = i * 4.8;
+          g.globalAlpha = .22 - i * .02;
+          dot(g, ball.x - ux * distance, ball.y - uy * distance, 8.6 - i * .8, '#cfeeff');
         }
         g.globalAlpha = 1;
       }
       ballImage(g, ball.x, ball.y, ball.z);
     }
     for (const fx of s.effects.filter(fx => fx.face === face)) {
-      tag(g, fx.title, fx.x, Math.max(46, fx.y - 18 - (1.65 - fx.time) * 12), palette[fx.kind]);
+      if (fx.kind === 'green') {
+        dot(g, fx.x, fx.y, 20, null, '#66f3ae59', 1.6);
+        for (let k = 0; k < 10; k++) {
+          const a = k / 10 * Math.PI * 2 + .31, inner = 13, outer = k % 2 ? 19 : 24;
+          line(g, [[fx.x + Math.cos(a) * inner, fx.y + Math.sin(a) * inner], [fx.x + Math.cos(a) * outer, fx.y + Math.sin(a) * outer]], '#a9ffd0b3', 1.5);
+        }
+      }
+      tag(g, fx.title, fx.x, fx.tagY ?? Math.max(46, fx.y - 18 - (1.65 - fx.time) * 12), palette[fx.kind]);
     }
     g.restore();
   }
@@ -166,6 +188,13 @@ export function renderPlayfield(g, s, cached) {
         line(g, [[x + 17 * dx, y + 17 * dy], [x + 21 * dx, y + 21 * dy]], '#9be9ff88', 1);
       }
     }
+    for (const x of [a, b]) {
+      dot(g, x, y, 19, null, '#64f5ff40', 1.4);
+      for (let k = 0; k < 8; k++) {
+        const sa = k / 8 * Math.PI * 2 + .18, inner = 15, outer = k % 2 ? 20 : 23;
+        line(g, [[x + Math.cos(sa) * inner, y + Math.sin(sa) * inner], [x + Math.cos(sa) * outer, y + Math.sin(sa) * outer]], '#9be9ff99', 1.3);
+      }
+    }
   }
   if (active && s.mode === 'play') {
     g.save();
@@ -178,20 +207,8 @@ export function renderPlayfield(g, s, cached) {
     dot(g, x, y, 5, null, color);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(g, [[x + dx * 8, y + dy * 8], [x + dx * 16, y + dy * 16]], color);
     const command = s.snap ? 'LOCKED · ' : s.pips >= (s.balls.length > 1 ? 2 : 1) ? 'SPACE → ' : 'DRY · ';
-    tag(g, command + title, x, s.scene === 3 ? y - 40 : Math.min(448, y + 33), color);
+    tag(g, command + title, s.scene === 1 ? 140 : x, s.scene === 1 ? 146 : s.scene === 3 ? y - 40 : Math.min(448, y + 33), color);
     g.restore();
-  }
-  if (s.fork) {
-    // Compact strip: the fork choice and formula stay readable without
-    // burying the Dial under the old modal.
-    const cash = s.tension * 500 * s.multiplier * s.regulator.score;
-    frame(g, 14, 288, 276, 66, '#222134f5', '#e0b478');
-    text(g, 'BELL-GATE FORK', 152, 307, 13, '#ffebc5', 'center', true);
-    text(g, '1  CASH SPRING +' + format(cash), 82, 328, 9.5, '#ffe2a4', 'center');
-    text(g, '(RESET ×1)', 82, 340, 7.5, '#c8a37e', 'center');
-    text(g, '2  HOLD WIND ×' + (s.scene === 3 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))), 222, 328, 9.5, palette.amber, 'center');
-    text(g, '(SNAP RISK!)', 222, 340, 7.5, '#c8a37e', 'center');
-    text(g, 'CASH = TENSION × 500 × MULTIPLIER', 152, 350, 7, '#9fd8c0', 'center');
   }
   if (s.mode === 'ready') {
     frame(g, 33, 247, 247, 92, '#222134', '#b89457');
