@@ -107,7 +107,7 @@ if (typeof document !== 'undefined') {
     if (s.mode === 'bench' && y > 385 && y < 432) { regulate(s, Math.min(2, Math.floor(x / 256))); return true; }
     if (s.mode === 'bench' && x > 335 && y >= 126 && y < 332) return act('Digit' + (1 + Math.floor((y - 126) / 71)));
     if (s.mode === 'bench' && y >= 432) return act('Enter');
-    if (s.fork && x >= 22 && x < 290 && y >= 394 && y < 408) return act(x < 156 ? 'Digit1' : 'Digit2');
+    if (s.fork && x >= 22 && x < 290 && y >= 324 && y < 338) return act(x < 156 ? 'Digit1' : 'Digit2');
     return false;
   });
   if (verify) window.watch = { state: () => s, step: (frames = 1, held = keys()) => {

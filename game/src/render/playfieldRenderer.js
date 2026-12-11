@@ -120,14 +120,15 @@ export function renderPlayfield(g, s, cached) {
     }
     if (face) dot(g, 149, 409, 19, null, '#d6a475', 2);
     if (!face && s.fork) {
-      // Slim bottom-edge bar: the fork choice and formula stay readable
-      // without burying the Dial's slingshots or wireform label.
+      // Slim bar floated in the Dial's lower-center basin, above the
+      // slingshots: the fork choice and formula stay readable while the
+      // flippers, the save ball and the shift beam pass clear below it.
       const cash = s.tension * 500 * s.multiplier * s.regulator.score;
-      frame(g, 14, 368, 268, 32, '#222134f5', '#e0b478');
-      text(g, 'BELL-GATE FORK', 24, 381, 9.5, '#ffebc5', 'left', true);
-      text(g, 'CASH = TENSION × 500 × MULTIPLIER', 272, 381, 6.8, '#9fd8c0', 'right');
-      text(g, '1  CASH SPRING +' + format(cash), 24, 394, 9, '#ffe2a4', 'left');
-      text(g, '2  HOLD WIND ×' + (s.scene === 3 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))), 272, 394, 9, palette.amber, 'right');
+      frame(g, 14, 298, 268, 32, '#222134f5', '#e0b478');
+      text(g, 'BELL-GATE FORK', 24, 311, 9.5, '#ffebc5', 'left', true);
+      text(g, 'CASH = TENSION × 500 × MULTIPLIER', 272, 311, 6.8, '#9fd8c0', 'right');
+      text(g, '1  CASH SPRING +' + format(cash), 24, 324, 9, '#ffe2a4', 'left');
+      text(g, '2  HOLD WIND ×' + (s.scene === 3 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))), 272, 324, 9, palette.amber, 'right');
     }
     for (const ball of s.balls) {
       if (ball.face !== face) continue;
