@@ -36,7 +36,7 @@ export function sceneState(id) {
     s.previousContract.forEach((row, i) => { row.count = Math.max(0, row.goal - i); });
   } else if (id === 4) {
     Object.assign(s, {
-      mode: 'debrief', number: 4, limit: 4, score: 987400, buckets: [202700, 69700, 540000, 135000, 40000],
+      mode: 'debrief', number: 4, limit: 4, score: 987400, buckets: [172700, 69700, 540000, 165000, 40000],
       deaths: [
         { face: 0, x: 149, y: 442, number: 1, cause: 'Centre drain' },
         { face: 1, x: 29, y: 431, number: 2, cause: 'Oil-Sump outlane' },

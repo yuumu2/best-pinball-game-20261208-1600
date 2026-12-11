@@ -12,6 +12,7 @@
 // Presentation pass 11 hides the tether beam behind the Crown spine, adds a title band over the Bench/Post-Mortem live backdrops, and adds the frame-1 chase line (TO BEAT BREGUET).
 // Presentation pass 12 restages the Bench as the interval before the extra ball (ball 4 of 4, Split-Crown already installed, Chronometer held), so the four frames read as one run with no contradictions.
 // Presentation pass 13 (final) lightens the Bench/Post-Mortem backdrops so the live tables read behind the panels, adds the census to the Crown spine on the play frames, enlarges and rims the ball with a stronger wake, restages frame 2 around the through-glass vault breach (second ball in the Bypass Pocket, fork preserved), and sets a moonphase disc inside the Dial vault.
+// Presentation pass 14 reconciles the debrief ledger with frame 1: the Clutch Saves bucket rises to 165,000 so it can contain the staged 150,000 glass save, and Dial Contracts falls by the same 30,000 to 172,700, keeping the 987,400 total exact.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildDossier, DOSSIER_MAX_BYTES, GAME_PATH_MAX_BYTES } from './vendor/makefun-game.ts';
@@ -29,4 +30,4 @@ const dossier = buildDossier(destination, {
   screenshots: { max: 4, max_bytes: 256 * 1024 },
 });
 writeFileSync(join(destination, 'dossier.json'), dossier);
-console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-13');
+console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-14');
