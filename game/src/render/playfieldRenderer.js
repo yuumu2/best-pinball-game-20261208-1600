@@ -140,7 +140,7 @@ export function renderPlayfield(g, s, cached) {
   if (s.tether?.time > 0 || s.scene === 1) {
     const t = s.tether;
     const a = offsets[t.from] + t.x, b = offsets[t.to] + t.x, y = t.y + 8;
-    const height = s.scene === 2 ? 72 : 47;
+    const height = s.scene === 3 ? 72 : 47;
     const points = Array.from({ length: 51 }, (_, i) => [a + (b - a) * i / 50, y - height * Math.sin(i / 50 * Math.PI)]);
     const segments = [points.filter(([x]) => x < 310), points.filter(([x]) => x > 458)];
     for (const segment of segments) {
@@ -178,7 +178,7 @@ export function renderPlayfield(g, s, cached) {
     dot(g, x, y, 5, null, color);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) line(g, [[x + dx * 8, y + dy * 8], [x + dx * 16, y + dy * 16]], color);
     const command = s.snap ? 'LOCKED · ' : s.pips >= (s.balls.length > 1 ? 2 : 1) ? 'SPACE → ' : 'DRY · ';
-    tag(g, command + title, x, s.scene === 2 ? y - 40 : Math.min(448, y + 33), color);
+    tag(g, command + title, x, s.scene === 3 ? y - 40 : Math.min(448, y + 33), color);
     g.restore();
   }
   if (s.fork) {
@@ -189,7 +189,7 @@ export function renderPlayfield(g, s, cached) {
     text(g, 'BELL-GATE FORK', 152, 307, 13, '#ffebc5', 'center', true);
     text(g, '1  CASH SPRING +' + format(cash), 82, 328, 9.5, '#ffe2a4', 'center');
     text(g, '(RESET ×1)', 82, 340, 7.5, '#c8a37e', 'center');
-    text(g, '2  HOLD WIND ×' + (s.scene === 2 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))), 222, 328, 9.5, palette.amber, 'center');
+    text(g, '2  HOLD WIND ×' + (s.scene === 3 ? 10 : Math.min(12, s.multiplier + (s.mods.includes(4) ? 1 : 2))), 222, 328, 9.5, palette.amber, 'center');
     text(g, '(SNAP RISK!)', 222, 340, 7.5, '#c8a37e', 'center');
     text(g, 'CASH = TENSION × 500 × MULTIPLIER', 152, 350, 7, '#9fd8c0', 'center');
   }

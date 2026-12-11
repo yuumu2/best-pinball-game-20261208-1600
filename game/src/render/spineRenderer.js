@@ -44,12 +44,12 @@ export function renderSpine(g, s, cached) {
   }
   text(g, Math.round(s.tension) + '%', 384, 307, 14, s.tension >= 75 ? palette.amber : '#e3c096', 'center', true);
   frame(g, 324, 325, 120, 66, '#312326', '#a88151');
-  text(g, s.snap ? 'MAINSPRING SNAP' : s.scene === 2 ? 'MAINSPRING SNAP AT 100%' : 'THREAT FORECAST', 384, 338, 7.8, palette.amber, 'center');
-  text(g, s.snap ? 'GLASS LOCKED ' + s.snap.toFixed(1) + 's' : s.scene === 2 ? '→ GLASS LOCKED' : threats[s.threat], 384, 353, 8.3, s.snap ? palette.red : '#ffcf95', 'center');
+  text(g, s.snap ? 'MAINSPRING SNAP' : s.scene === 3 ? 'MAINSPRING SNAP AT 100%' : 'THREAT FORECAST', 384, 338, 7.8, palette.amber, 'center');
+  text(g, s.snap ? 'GLASS LOCKED ' + s.snap.toFixed(1) + 's' : s.scene === 3 ? '→ GLASS LOCKED' : threats[s.threat], 384, 353, 8.3, s.snap ? palette.red : '#ffcf95', 'center');
   const detent = s.threat === 1 && s.elapsed < 8 && !s.mods.includes(2);
   text(g, s.scene === 1 ? 'DETENT SHUTTER 8s' : detent ? 'RELEASE IN ' + Math.ceil(8 - s.elapsed) + 's' :
     s.regulator.name.toUpperCase(), 384, 368, 8, '#e2ad83', 'center');
-  const caption = s.scene === 2 ? 'AT 100% · NO SHIFTING 6s' : s.snap ? 'GLASS LOCKED · WAIT IT OUT' :
+  const caption = s.scene === 3 ? 'AT 100% · NO SHIFTING 6s' : s.snap ? 'GLASS LOCKED · WAIT IT OUT' :
     ['WIDE DRAIN · NO KICKBACK', 'VAULT SHUT · FIRST 8s', 'SNAP AT 100% · GLASS LOCKED 6s'][s.threat];
   text(g, caption, 384, 382, 6.8, '#c8a37e', 'center');
   text(g, 'BALL ' + s.number + ' / ' + s.limit + '  ·  ' + s.cogs + ' COG' + (s.cogs === 1 ? '' : 'S'), 384, 404, 9, '#efd4a5', 'center');

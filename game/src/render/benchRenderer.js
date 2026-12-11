@@ -73,6 +73,7 @@ export function renderBench(g, s, cached) {
   for (const [index, id] of draft(s).entries()) {
     const m = mods[id], y = 126 + index * 71;
     const installed = s.selected === id + 1;
+    if (index < 2) frame(g, 332, y - 3, 408, 70, '#c8996430', '#e8b26a8c');
     frame(g, 335, y, 402, 64, installed ? '#2c3932b8' : '#332936b8', installed ? '#b7bb84' : '#84684e');
     frame(g, 347, y + 12, 26, 27, '#261f29', '#8b6b50');
     text(g, String(index + 1), 360, y + 31, 17, '#e4bc88', 'center', true);

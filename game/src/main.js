@@ -22,7 +22,7 @@ export function sceneState(id) {
     s.focus = 0;
     s.tether = { from: 0, to: 1, x: 195, y: 115, time: 1 };
     s.effects = [{ face: 1, x: 195, y: 115, title: 'VAULT BREACH! 100,000 ×10 = 1,000,000', kind: 'green', time: 1.4 }];
-  } else if (id === 2) {
+  } else if (id === 3) {
     Object.assign(s, { mode: 'play', score: 2420000, tension: 91, multiplier: 10, pips: 3, cogs: 3, limit: 4, number: 4, mods: [0, 3], multiball: true });
     const saveBall = onTable(0, 149, 400, 0, 520);
     const forkBall = { ...onTable(0, 125, 66), z: 1, ramp: { i: 0, t: .53, branch: 0 } };
@@ -31,7 +31,7 @@ export function sceneState(id) {
     s.fork = { ball: forkBall };
     s.tether = { from: 0, to: 1, x: 149, y: 400, time: 1 };
     s.effects = [{ face: 1, x: 149, y: 355, title: 'GLASS SAVE! 15,000 ×10 = 150,000', kind: 'cyan', time: 1.4 }];
-  } else if (id === 3) {
+  } else if (id === 2) {
     Object.assign(s, { mode: 'bench', number: 4, limit: 4, threat: 0, cogs: 5, mods: [0], regulatorIndex: 1, regulator: regulators[1] });
     s.liveBackdrop = true;
     s.backdropBalls = [onTable(1, 34, 52, -120, 180)];
@@ -45,7 +45,7 @@ export function sceneState(id) {
         { face: 0, x: 132, y: 441, number: 1, cause: 'Centre drain' },
         { face: 1, x: 29, y: 431, number: 2, cause: 'Oil-Sump outlane' },
         { face: 0, x: 166, y: 440, number: 3, cause: 'Centre drain' },
-        { face: 1, x: 221, y: 428, number: 4, cause: 'Oil-Sump outlane' },
+        { face: 1, x: 60, y: 418, number: 4, cause: 'Oil-Sump outlane' },
       ],
       history: [
         { number: 1, shifts: 4, ramps: 2, targets: 3, peak: 4, bonus: 80000 },

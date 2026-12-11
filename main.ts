@@ -14,6 +14,7 @@
 // Presentation pass 13 (final) lightens the Bench/Post-Mortem backdrops so the live tables read behind the panels, adds the census to the Crown spine on the play frames, enlarges and rims the ball with a stronger wake, restages frame 2 around the through-glass vault breach (second ball in the Bypass Pocket, fork preserved), and sets a moonphase disc inside the Dial vault.
 // Presentation pass 14 reconciles the debrief ledger with frame 1: the Clutch Saves bucket rises to 165,000 so it can contain the staged 150,000 glass save, and Dial Contracts falls by the same 30,000 to 172,700, keeping the 987,400 total exact.
 // Presentation pass 15 is the final overhaul: lit playfields (chevron shot guides, a jewel insert ring on the Dial, an escapement power ring on the Works), engraved floor labels instead of pills, the fork as a compact strip, and one coherent victorious 2,940,000 Grandmaster run staged across all four frames — breach climax, glass save, bench, post-mortem.
+// Presentation pass 16 reorders the sheet so the Bench interval (frame 2) precedes the Ball 4 glass save (frame 3), moves the B4 drain-map marker onto the Oil Sump side of the Works, and adds a subtle glow to the first two Bench mod cards.
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { buildDossier, DOSSIER_MAX_BYTES, GAME_PATH_MAX_BYTES } from './vendor/makefun-game.ts';
@@ -31,4 +32,4 @@ const dossier = buildDossier(destination, {
   screenshots: { max: 4, max_bytes: 256 * 1024 },
 });
 writeFileSync(join(destination, 'dossier.json'), dossier);
-console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-15');
+console.log('DIAL & WORKS package complete · ' + dossier.byteLength + ' dossier bytes · ' + destination + ' · presentation passes 1-16');

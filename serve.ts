@@ -10,8 +10,8 @@ const url = 'http://localhost:8080';
 const mime: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const shots = [
   { name: '1-glass-save.jpg', query: '?scene=1', caption: 'Vault-Breach Multiball Climax' },
-  { name: '2-chime-fork.jpg', query: '?scene=2', caption: 'Through-Glass Save & the Chime Fork' },
-  { name: '3-watchmakers-bench.jpg', query: '?scene=3', caption: 'The Watchmaker’s Bench' },
+  { name: '2-watchmakers-bench.jpg', query: '?scene=2', caption: 'The Watchmaker’s Bench' },
+  { name: '3-chime-fork.jpg', query: '?scene=3', caption: 'Through-Glass Save & the Chime Fork' },
   { name: '4-post-mortem.jpg', query: '?scene=4', caption: 'Horological Post-Mortem' },
 ];
 const server = createServer(async (request, response) => {
@@ -145,7 +145,7 @@ async function verifyRules() {
   tick(s, [], 2881);
   assert.equal(s.snap, 0);
 
-  const cash = sceneState(2), hold = sceneState(2);
+  const cash = sceneState(3), hold = sceneState(3);
   assert.equal(chooseFork(cash, true), true);
   assert.equal(cash.tension, 15);
   assert.equal(cash.multiplier, 1);
